@@ -167,16 +167,49 @@ private struct EmptyHome: View {
     }
 }
 
-/// Account and the prototype's demo switches.
+/// Account: where the answers come from, and the prototype's demo switches.
 private struct AccountSheet: View {
     @Environment(Session.self) private var session
     @Environment(CheckStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @AppStorage("demoRedFlag") private var demoRedFlag = false
+    @AppStorage("serviceMode") private var serviceMode: ServiceMode = .sample
+    @AppStorage("serverURL") private var serverURL = ""
+    @State private var connection: ConnectionTest?
+    @State private var connectionTask: Task<Void, Never>?
+
+    private enum ConnectionTest: Equatable {
+        case testing, connected
+        case failed(String)
+    }
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Picker("Answers from", selection: $serviceMode) {
+                        ForEach(ServiceMode.allCases) { Text($0.label).tag($0) }
+                    }
+                    if serviceMode == .live {
+                        TextField("Server address", text: $serverURL, prompt: Text("https://"))
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        Button(action: testConnection) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("Test connection")
+                                    Spacer()
+                                    if connection == .testing { ProgressView() }
+                                }
+                                connectionResult
+                            }
+                        }
+                        .disabled(connection == .testing || serverURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                } footer: {
+                    Text("Sample data works offline. Live server sends your screenshot and photos to the backend, which doesn't keep them.")
+                }
                 Section {
                     Toggle("Next report shows a red flag", isOn: $demoRedFlag)
                     Button("Show the sample checks") { store.loadSamples(); dismiss() }
@@ -184,7 +217,7 @@ private struct AccountSheet: View {
                 } header: {
                     Text("Prototype")
                 } footer: {
-                    Text("Every answer is a sample until the backend is connected.")
+                    Text("The red-flag switch only affects sample data.")
                 }
                 Section {
                     Button("Sign out", role: .destructive) { session.signOut(); dismiss() }
@@ -195,8 +228,56 @@ private struct AccountSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
+            .onChange(of: serverURL) { resetConnection() }
+            .onChange(of: serviceMode) { resetConnection() }
+            .onDisappear { connectionTask?.cancel() }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder
+    private var connectionResult: some View {
+        switch connection {
+        case .connected:
+            resultLine("Connected", symbol: "checkmark", color: Theme.goodText)
+        case .failed(let problem):
+            resultLine(problem, symbol: "xmark", color: Theme.badText)
+        case .testing, nil:
+            EmptyView()
+        }
+    }
+
+    /// An icon and a word, kept together (a Label in a List row puts its icon in a wide column).
+    private func resultLine(_ text: String, symbol: String, color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: symbol).font(.footnote.weight(.semibold))
+            Text(text)
+        }
+        .font(.subheadline)
+        .foregroundStyle(color)
+    }
+
+    /// GET /health at the typed address; the answer shows under the button.
+    private func testConnection() {
+        connectionTask?.cancel()
+        connection = .testing
+        let service = BackendAppraisalService(address: serverURL)
+        connectionTask = Task {
+            do {
+                try await service.checkHealth()
+                guard !Task.isCancelled else { return }
+                connection = .connected
+            } catch {
+                guard !Task.isCancelled, !(error is CancellationError) else { return }
+                connection = .failed(AppraisalError(error).plainDescription)
+            }
+        }
+    }
+
+    /// A result only stands for the address and mode it was tested with.
+    private func resetConnection() {
+        connectionTask?.cancel()
+        connection = nil
     }
 }
 

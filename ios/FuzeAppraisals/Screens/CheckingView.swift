@@ -9,6 +9,8 @@ struct CheckingView: View {
     let onDone: (Report) -> Void
 
     @State private var completed = 0
+    @State private var attempt = 0
+    @State private var error: AppraisalError?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -41,8 +43,15 @@ struct CheckingView: View {
         }
         .padding(.horizontal, 32)
         .background(Theme.background.ignoresSafeArea())
-        .task { await run() }
+        .task(id: attempt) { await run() }
         .sensoryFeedback(.impact(weight: .light), trigger: completed)
+        .failureAlert("Couldn't finish the report", error: $error) {
+            Button("Close and save", action: onClose)
+            Button("Try again") {
+                completed = 0
+                attempt += 1
+            }
+        }
     }
 
     /// Each line reads "Checking…" while it runs and "Checked" once it's done.
@@ -100,15 +109,20 @@ struct CheckingView: View {
     }
 
     /// Ticks the lines off while the report is made; the last line waits for the real answer.
+    /// On a failure the screen stays put and the alert offers to try again.
     private func run() async {
         async let report = service.appraise(check)
         for index in 0..<(lines.count - 1) {
             try? await Task.sleep(for: .milliseconds(650))
             withAnimation(.spring(duration: 0.3)) { completed = index + 1 }
         }
-        let result = (try? await report) ?? MockData.report(for: check)
-        withAnimation(.spring(duration: 0.3)) { completed = lines.count }
-        try? await Task.sleep(for: .milliseconds(450))
-        onDone(result)
+        do {
+            let result = try await report
+            withAnimation(.spring(duration: 0.3)) { completed = lines.count }
+            try? await Task.sleep(for: .milliseconds(450))
+            onDone(result)
+        } catch {
+            if !(error is CancellationError) { self.error = AppraisalError(error) }
+        }
     }
 }
