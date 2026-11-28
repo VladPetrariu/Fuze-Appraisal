@@ -4,47 +4,68 @@ import SwiftUI
 struct DetailsStepView: View {
     @Binding var listing: ListingDetails
     let isWorking: Bool
+    let error: AppraisalError?
     let onBack: () -> Void
     let onClose: () -> Void
     let onConfirm: () -> Void
+    let onSignIn: () -> Void
+    let onAcknowledge: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             StepHeader(step: 2, onBack: onBack, onClose: onClose)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    StepTitle(
-                        title: "Is this right?",
-                        subtitle: listing.make.isEmpty ? "Type what the ad says." : "Read from your screenshot. Tap a row to fix it."
-                    )
-                    VStack(spacing: 0) {
-                        SectionDivider()
-                        FieldRow(label: "Year", text: number(\.year), prompt: "2014", keyboard: .numberPad)
-                        FieldRow(label: "Make", text: $listing.make, prompt: "Ford")
-                        FieldRow(label: "Model", text: $listing.model, prompt: "Focus")
-                        FieldRow(label: "Trim", text: $listing.trim, prompt: "SE")
-                        FieldRow(label: "Kilometres", text: number(\.kilometres, format: Format.number), prompt: "128,000", keyboard: .numberPad)
-                        FieldRow(label: "Asking", text: number(\.askingPrice, format: Format.dollars), prompt: "$8,400", keyboard: .numberPad)
-                        SellerRow(seller: $listing.seller)
-                        FieldRow(label: "Where", text: $listing.location, prompt: "Kelowna, BC", showsDivider: false)
-                    }
-                    .padding(.top, 24)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        StepTitle(
+                            title: "Is this right?",
+                            subtitle: listing.make.isEmpty ? "Type what the ad says." : "Read from your screenshot. Tap a row to fix it."
+                        )
+                        VStack(spacing: 0) {
+                            SectionDivider()
+                            FieldRow(label: "Year", text: number(\.year), prompt: "2014", keyboard: .numberPad)
+                            FieldRow(label: "Make", text: $listing.make, prompt: "Ford")
+                            FieldRow(label: "Model", text: $listing.model, prompt: "Focus")
+                            FieldRow(label: "Trim", text: $listing.trim, prompt: "SE")
+                            FieldRow(label: "Kilometres", text: number(\.kilometres, format: Format.number), prompt: "128,000", keyboard: .numberPad)
+                            FieldRow(label: "Asking", text: number(\.askingPrice, format: Format.dollars), prompt: "$8,400", keyboard: .numberPad)
+                            SellerRow(seller: $listing.seller)
+                            FieldRow(label: "Where", text: $listing.location, prompt: "Kelowna, BC", showsDivider: false)
+                        }
+                        .padding(.top, 24)
 
-                    Label("Read on the way in, never stored off your phone.", systemImage: "lock")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.textSecondary)
-                        .padding(.top, 16)
+                        Label("Read on the way in, never stored off your phone.", systemImage: "lock")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(.top, 16)
+                        if let error {
+                            ErrorBox(error: error)
+                                .padding(.top, 16)
+                                .id("precheck-error")
+                        }
+                    }
+                    .padding(.horizontal, Theme.margin)
+                    .padding(.bottom, 24)
                 }
-                .padding(.horizontal, Theme.margin)
-                .padding(.bottom, 24)
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: error) {
+                    if error != nil {
+                        withAnimation { scroll.scrollTo("precheck-error", anchor: .bottom) }
+                    }
+                }
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .background(Theme.background.ignoresSafeArea())
         .pinnedAction {
-            PrimaryButton(title: isWorking ? "Checking the price" : "Looks right", isBusy: isWorking, action: onConfirm)
-                .disabled(!listing.isComplete)
-                .opacity(listing.isComplete ? 1 : 0.5)
+            if let error {
+                AppraisalRecoveryButtons(
+                    error: error, onRetry: onConfirm, onSignIn: onSignIn, onAcknowledge: onAcknowledge
+                )
+            } else {
+                PrimaryButton(title: isWorking ? "Checking the price" : "Looks right", isBusy: isWorking, action: onConfirm)
+                    .disabled(!listing.isComplete)
+                    .opacity(listing.isComplete ? 1 : 0.5)
+            }
         }
     }
 

@@ -179,8 +179,13 @@ def listed_matches(model: str, listed: list[str]) -> list[str]:
         words = _words(name)
         if words == wanted or name in found:
             continue
-        if any(words[i:i + len(wanted)] == wanted for i in range(len(words) - len(wanted) + 1)):
+        # Every word of the ad's model, in any order: an ad's "Countryman S ALL4" is NHTSA's
+        # "COOPER S COUNTRYMAN ALL4".
+        if set(wanted) <= set(words):
             found.append(name)
+    if not found and len(wanted) > 1:
+        # The ad put the trim into the model; try its first word ("Countryman") on its own.
+        return listed_matches(wanted[0], listed)
     return sorted(found, key=lambda name: len(_words(name)))[:MAX_LISTED_TRIES]
 
 
