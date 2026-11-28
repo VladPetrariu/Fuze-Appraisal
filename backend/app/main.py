@@ -1,8 +1,9 @@
 """The Fuze Appraisals API: error handlers and routes.
 
 Every /v1 route depends on current_user and declares a response_model, so FastAPI checks each
-answer against the schemas the app decodes. The routes answer with the sample data for now:
-#6 replaces /v1/listing/read, #7 replaces /v1/precheck, and #9 replaces the two appraisal routes.
+answer against the schemas the app decodes. /v1/listing/read reads the screenshot with Claude
+(#6). The other routes answer with sample data for now: #7 replaces /v1/precheck, and #9
+replaces the two appraisal routes.
 """
 
 import logging
@@ -19,10 +20,20 @@ from . import sample_data
 from .auth import current_user
 from .errors import ApiError, describe_validation_errors, error_response
 from .schemas import AppraisalJob, CarCheck, JobCreated, ListingDetails, Precheck
+from .services import listing
+from .uploads import UploadSizeLimit, image_media_type
 
 logger = logging.getLogger("fuze")
+# uvicorn sets up only its own loggers. This shows the app's info lines too, such as how long a
+# listing read took. They never hold request bodies.
+if not logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s: %(message)s"))
+    logger.addHandler(_handler)
+    logger.setLevel(logging.INFO)
 
 app = FastAPI(title="Fuze Appraisals API", version="0.1.0")
+app.add_middleware(UploadSizeLimit)
 
 
 # Errors. No route may answer with FastAPI's default {"detail": ...} shape.
@@ -67,8 +78,13 @@ v1 = APIRouter(prefix="/v1", dependencies=[Depends(current_user)])
 
 @v1.post("/listing/read", response_model=ListingDetails)
 async def read_listing(screenshot: Annotated[UploadFile, File()]) -> ListingDetails:
-    """Read the ad's fields from a screenshot. Sample answer until #6."""
-    return sample_data.focus_listing
+    """Read the ad's fields from a JPEG or PNG screenshot (up to 5 MB) with Claude. The image
+    stays in memory for this request and is never stored or logged."""
+    image = await screenshot.read(listing.MAX_IMAGE_BYTES + 1)
+    media_type = image_media_type(screenshot.content_type, image)
+    if media_type is None or len(image) > listing.MAX_IMAGE_BYTES:
+        raise ApiError("invalid_input", listing.INVALID_SCREENSHOT)
+    return await listing.read_listing(image, media_type)
 
 
 @v1.post("/precheck", response_model=Precheck)
