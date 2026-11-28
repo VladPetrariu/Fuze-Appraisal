@@ -5,6 +5,8 @@ struct HomeView: View {
     @Environment(CheckStore.self) private var store
     @Environment(Session.self) private var session
     @State private var activeCheck: CarCheck?
+    @State private var pendingDelete: CarCheck?
+    @State private var showingDeleteError = false
     @State private var showingAccount = false
     @State private var toast: String?
 
@@ -14,16 +16,28 @@ struct HomeView: View {
             if store.checks.isEmpty {
                 EmptyHome()
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        SectionDivider()
-                        ForEach(store.checks) { check in
-                            Button { activeCheck = check } label: { HomeRow(check: check) }
-                                .buttonStyle(PressableStyle())
+                List(store.checks) { check in
+                    VStack(spacing: 0) {
+                        if check.id == store.checks.first?.id {
                             SectionDivider()
                         }
+                        Button { activeCheck = check } label: { HomeRow(check: check) }
+                            .buttonStyle(PressableStyle())
+                        SectionDivider()
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Theme.background)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        // Keep the row in place while the confirmation is open.
+                        Button("Delete", systemImage: "trash") {
+                            pendingDelete = check
+                        }
+                        .tint(Theme.badText)
                     }
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
             }
         }
         .background(Theme.background.ignoresSafeArea())
@@ -46,6 +60,38 @@ struct HomeView: View {
             AccountSheet()
                 .environment(store)
                 .environment(session)
+        }
+        .confirmationDialog(
+            "Delete this check?", isPresented: deleteConfirmationPresented,
+            titleVisibility: .visible, presenting: pendingDelete
+        ) { check in
+            Button("Delete", role: .destructive) { delete(check) }
+            Button("Cancel", role: .cancel) { pendingDelete = nil }
+        } message: { check in
+            let title = check.listing.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let subject = title.isEmpty ? "this check" : "the \(title)"
+            Text("The report and photos for \(subject) will be removed from this phone. This can't be undone.")
+        }
+        .alert("Couldn't delete the check", isPresented: $showingDeleteError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your check is still saved. Try deleting it again.")
+        }
+    }
+
+    private var deleteConfirmationPresented: Binding<Bool> {
+        Binding(
+            get: { pendingDelete != nil },
+            set: { if !$0 { pendingDelete = nil } }
+        )
+    }
+
+    private func delete(_ check: CarCheck) {
+        pendingDelete = nil
+        do {
+            try withAnimation { try store.delete(id: check.id) }
+        } catch {
+            showingDeleteError = true
         }
     }
 

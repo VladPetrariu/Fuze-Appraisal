@@ -9,8 +9,12 @@ final class CheckStore {
 
     private let fileURL: URL
 
-    init(fileName: String = "checks.json") {
-        fileURL = URL.documentsDirectory.appending(path: fileName)
+    convenience init(fileName: String = "checks.json") {
+        self.init(fileURL: URL.documentsDirectory.appending(path: fileName))
+    }
+
+    init(fileURL: URL) {
+        self.fileURL = fileURL
         if let data = try? Data(contentsOf: fileURL),
            let saved = try? JSONDecoder().decode([CarCheck].self, from: data) {
             checks = saved
@@ -29,6 +33,14 @@ final class CheckStore {
         persist()
     }
 
+    /// Removes exactly the requested check after its new list is saved.
+    func delete(id: UUID) throws {
+        guard checks.contains(where: { $0.id == id }) else { return }
+        let remaining = checks.filter { $0.id != id }
+        try persist(remaining)
+        checks = remaining
+    }
+
     func loadSamples() {
         checks = MockData.sampleChecks
         persist()
@@ -41,9 +53,13 @@ final class CheckStore {
 
     private func persist() {
         do {
-            try JSONEncoder().encode(checks).write(to: fileURL, options: .atomic)
+            try persist(checks)
         } catch {
             assertionFailure("Couldn't save checks: \(error)")
         }
+    }
+
+    private func persist(_ checks: [CarCheck]) throws {
+        try JSONEncoder().encode(checks).write(to: fileURL, options: .atomic)
     }
 }
