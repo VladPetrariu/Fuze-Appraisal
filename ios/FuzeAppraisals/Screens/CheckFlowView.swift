@@ -28,6 +28,7 @@ struct CheckFlowView: View {
         switch serviceMode {
         case .sample: return MockAppraisalService(simulateRedFlag: demoRedFlag)
         case .live: return BackendAppraisalService(address: serverURL)
+        case .offlineDemo: return RecordedAppraisalService()
         }
     }
 
