@@ -221,6 +221,7 @@ private struct AccountSheet: View {
     @AppStorage("demoRedFlag") private var demoRedFlag = false
     @AppStorage("serviceMode") private var serviceMode: ServiceMode = .sample
     @AppStorage("serverURL") private var serverURL = ""
+    @State private var showingDeleteError = false
     @State private var connection: ConnectionTest?
     @State private var connectionTask: Task<Void, Never>?
     /// Whether the backend's session token is on this iPhone (#12), checked when Account opens.
@@ -261,7 +262,14 @@ private struct AccountSheet: View {
                 Section {
                     Toggle("Next report shows a red flag", isOn: $demoRedFlag)
                     Button("Show the sample checks") { store.loadSamples(); dismiss() }
-                    Button("Remove all checks", role: .destructive) { store.removeAll(); dismiss() }
+                    Button("Remove all checks", role: .destructive) {
+                        do {
+                            try store.removeAll()
+                            dismiss()
+                        } catch {
+                            showingDeleteError = true
+                        }
+                    }
                 } header: {
                     Text("Prototype")
                 } footer: {
@@ -270,6 +278,11 @@ private struct AccountSheet: View {
                 Section {
                     Button("Sign out", role: .destructive) { session.signOut(); dismiss() }
                 }
+            }
+            .alert("Couldn't remove checks", isPresented: $showingDeleteError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Your checks are still saved. Try removing them again.")
             }
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)

@@ -8,13 +8,15 @@ final class CheckStore {
     private(set) var checks: [CarCheck] = []
 
     private let fileURL: URL
+    private let deletePhotos: (UUID) -> Void
 
     convenience init(fileName: String = "checks.json") {
         self.init(fileURL: URL.documentsDirectory.appending(path: fileName))
     }
 
-    init(fileURL: URL) {
+    init(fileURL: URL, deletePhotos: @escaping (UUID) -> Void = PhotoStore.deleteAll(checkID:)) {
         self.fileURL = fileURL
+        self.deletePhotos = deletePhotos
         if let data = try? Data(contentsOf: fileURL),
            let saved = try? JSONDecoder().decode([CarCheck].self, from: data) {
             checks = saved
@@ -39,6 +41,7 @@ final class CheckStore {
         let remaining = checks.filter { $0.id != id }
         try persist(remaining)
         checks = remaining
+        deletePhotos(id)
     }
 
     func loadSamples() {
@@ -46,9 +49,13 @@ final class CheckStore {
         persist()
     }
 
-    func removeAll() {
+    func removeAll() throws {
+        let removed = checks
+        try persist([])
         checks = []
-        persist()
+        for check in removed {
+            deletePhotos(check.id)
+        }
     }
 
     private func persist() {
