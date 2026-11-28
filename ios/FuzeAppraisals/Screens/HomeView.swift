@@ -239,16 +239,22 @@ private struct AccountSheet: View {
     private var connectionResult: some View {
         switch connection {
         case .connected:
-            Label("Connected", systemImage: "checkmark")
-                .font(.subheadline)
-                .foregroundStyle(Theme.goodText)
+            resultLine("Connected", symbol: "checkmark", color: Theme.goodText)
         case .failed(let problem):
-            Label(problem, systemImage: "xmark")
-                .font(.subheadline)
-                .foregroundStyle(Theme.badText)
+            resultLine(problem, symbol: "xmark", color: Theme.badText)
         case .testing, nil:
             EmptyView()
         }
+    }
+
+    /// An icon and a word, kept together (a Label in a List row puts its icon in a wide column).
+    private func resultLine(_ text: String, symbol: String, color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: symbol).font(.footnote.weight(.semibold))
+            Text(text)
+        }
+        .font(.subheadline)
+        .foregroundStyle(color)
     }
 
     /// GET /health at the typed address; the answer shows under the button.
