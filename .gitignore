@@ -43,6 +43,9 @@ venv/
 *.egg-info/
 .ipynb_checkpoints/
 
+# Backend: the safety-record cache (#4)
+backend/.cache/
+
 # Logs / misc
 *.log
 coverage/

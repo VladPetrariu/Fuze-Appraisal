@@ -1,0 +1,67 @@
+{
+  "range": {
+    "p10": 6800,
+    "p25": 7600,
+    "p50": 8100,
+    "p75": 8700,
+    "p90": 9400
+  },
+  "comparableCount": 1240,
+  "pastAds": [
+    {
+      "id": "5a3e0000-0000-4000-8000-000000000001",
+      "title": "2014 Focus SE",
+      "kilometres": 121000,
+      "price": 8050
+    },
+    {
+      "id": "5a3e0000-0000-4000-8000-000000000002",
+      "title": "2015 Focus SE",
+      "kilometres": 140000,
+      "price": 7400
+    },
+    {
+      "id": "5a3e0000-0000-4000-8000-000000000003",
+      "title": "2013 Focus Titanium",
+      "kilometres": 115000,
+      "price": 8300
+    }
+  ],
+  "complaints": {
+    "total": 2661,
+    "topArea": "powertrain",
+    "topAreaCount": 1597
+  },
+  "recalls": 12,
+  "testDrive": [
+    "Pull away gently from a stop. Does it shudder or hesitate?",
+    "Drive in stop-and-go traffic for a few minutes."
+  ],
+  "questions": [
+    "Has the transmission or clutch been repaired?",
+    "Any accidents?",
+    "Do you have service records?"
+  ],
+  "standardChecks": [
+    {
+      "symbol": "circle.circle",
+      "title": "Tires",
+      "detail": "Even wear across each tire, and plenty of tread."
+    },
+    {
+      "symbol": "magnifyingglass",
+      "title": "Rust",
+      "detail": "Wheel arches, rocker panels and under the doors."
+    },
+    {
+      "symbol": "drop",
+      "title": "Fluids",
+      "detail": "Clean oil on the dipstick, no drips underneath."
+    },
+    {
+      "symbol": "gauge.with.needle",
+      "title": "Warning lights",
+      "detail": "All lights go out once the engine is running."
+    }
+  ]
+}
