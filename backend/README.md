@@ -35,10 +35,10 @@ from the root). Blank values mean "use the default". Never commit `.env`.
 | Variable | Default | What it does |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | blank | Claude API key, for reading screenshots and photos (#6 on). `/health` and the sample routes work without it. |
-| `AUTH_DISABLED` | off | `1` skips sign-in on every `/v1` route. Until #12 lands, sign-in is off only when this is `1`; with it blank, every `/v1` route answers 401. |
-| `MAX_CHECKS_PER_DAY` | `20` | Appraisals allowed per person per day (#12). |
-| `APPLE_BUNDLE_ID` | `ca.bchacks.fuzeappraisals` | The bundle ID Apple sign-in tokens must name (#12). |
-| `SESSION_SECRET` | blank | Signs the session tokens the backend hands out (#12). |
+| `AUTH_DISABLED` | off | `1` skips the session-token check on every `/v1` route, and every caller is `"dev"`. For local testing; never on the public server once the app signs in. |
+| `MAX_CHECKS_PER_DAY` | `20` | Appraisals allowed per person per day. Listing reads and prechecks share a cap of 5 times as many. |
+| `APPLE_BUNDLE_ID` | `ca.bchacks.fuzeappraisals` | The bundle ID Apple identity tokens must name as their audience. |
+| `SESSION_SECRET` | blank | Signs the session tokens; at least 32 characters. Needed for sign-in, even while `AUTH_DISABLED=1`. Make one with `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`. |
 
 ## Routes
 
@@ -48,6 +48,7 @@ field for field (`app/schemas.py`).
 | Route | Takes | Answers with |
 |---|---|---|
 | `GET /health` | nothing, no sign-in | `{"ok": true}` |
+| `POST /v1/auth/apple` | JSON `{"identityToken": "<Apple's JWT>"}`, no session token | `{"token": "<session token>"}` (#12) |
 | `POST /v1/listing/read` | multipart field `screenshot`: one to three JPEG or PNG files of the same ad, in order, up to 5 MB each (a Marketplace ad usually takes two) | `ListingDetails`, read by Claude (needs `ANTHROPIC_API_KEY`) |
 | `POST /v1/precheck` | JSON `ListingDetails` (year, make, model and kilometres required) | `Precheck` (#7) |
 | `POST /v1/appraisal` | multipart field `check` (a `CarCheck` JSON string, sent as a plain form field) and optional files `photo0` to `photo7` | `202` and `{"jobId": "<uuid>"}` |
@@ -59,6 +60,46 @@ Every error is `{"error": {"code": "...", "message": "..."}}`: `unreadable_scree
 404 or 405 status and use the code `invalid_input`. Unexpected errors log the route and the
 traceback, never the request body.
 
+## Sign-in and daily caps (#12)
+
+The app signs in with Apple once and sends Apple's identity token to `POST /v1/auth/apple`. The
+server checks its RS256 signature against Apple's keys at <https://appleid.apple.com/auth/keys>
+(fetched with PyJWT's `PyJWKClient` and kept for a day), the issuer `https://appleid.apple.com`,
+the audience `APPLE_BUNDLE_ID` and the expiry, with 60 s of leeway for a phone's clock. A
+token that fails any check is `401` `unauthorized`; if Apple's keys can't be fetched, it's `503`
+`upstream_unavailable`. The answer is a session token: an HS256 JWT signed with
+`SESSION_SECRET`, with `sub` (Apple's user ID), `iat` and `exp` 30 days later. The server logs
+why it refused a token, never the token itself.
+
+Every other `/v1` route depends on `current_user` (`app/auth.py`): it reads
+`Authorization: Bearer <session token>` and answers `401` `unauthorized` when the token is
+missing, made up, edited, expired or signed with another secret. Changing `SESSION_SECRET` signs
+everyone out. With `SESSION_SECRET` missing or shorter than 32 characters, `POST /v1/auth/apple`
+answers `500` `internal` ("Sign-in isn't set up on the server yet."), and so does every other
+`/v1` route unless `AUTH_DISABLED=1`.
+
+Daily caps, counted per user in this process's memory (restarting the server, as every deploy
+does, starts them over; nothing else about anyone is stored):
+
+- `POST /v1/appraisal`: `MAX_CHECKS_PER_DAY` (20) per person. The next one is `429`
+  `rate_limited`. Every call that gets past sign-in counts, even one that turns out to be
+  invalid. Polling `GET /v1/appraisal/{jobId}` doesn't count.
+- `POST /v1/listing/read` and `POST /v1/precheck` call Claude too, so they share a second cap of
+  5 × `MAX_CHECKS_PER_DAY` (100) per person.
+- A day starts at midnight in Kelowna (`America/Vancouver`).
+- With `AUTH_DISABLED=1` every caller is `"dev"`, so everyone shares one allowance.
+
+Try it locally with a cap of one (`MAX_CHECKS_PER_DAY=1`, `AUTH_DISABLED=1`): the second
+`POST /v1/appraisal` answers `429`. With `AUTH_DISABLED` blank, `POST /v1/precheck` without a
+token answers `401`. To test with a real token, a DEBUG build of the app prints Apple's identity
+token in the Xcode console after signing in (it lasts about 10 minutes):
+
+```bash
+curl -s -X POST localhost:8000/v1/auth/apple -H 'Content-Type: application/json' -d '{"identityToken":"<token>"}'
+curl -s -X POST localhost:8000/v1/precheck -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <session token>' -d '{"year":2014,"make":"Ford","model":"Focus","kilometres":128000}'
+```
+
 ## Tests
 
 ```bash
@@ -69,6 +110,9 @@ cd backend && pytest
 that every `PastAd`, `CheckItem` and `InspectionStep` has an `id`, that a `ListingDetails` always
 has all eight keys, that each schema has exactly the stored properties of the Swift struct with
 the same name (it reads `Models.swift`), and how every route answers with sign-in on and off.
+
+`tests/test_auth.py` covers sign-in and the daily caps (#12). It fakes Apple's key list with a
+key pair it makes, so it never calls Apple.
 
 After changing `app/sample_data.py`, regenerate the fixtures with `python -m app.sample_data`.
 
@@ -125,7 +169,8 @@ curl -s -X POST localhost:8000/v1/precheck -H 'Content-Type: application/json' \
 | `app/schemas.py` | The API contract: one Pydantic model per Swift type |
 | `app/settings.py` | The settings above |
 | `app/errors.py` | `ApiError` and the error format |
-| `app/auth.py` | `current_user`, a stub until #12 |
+| `app/auth.py` | Apple token checks, session tokens, `current_user` and the daily caps (#12) |
+| `app/routers/auth.py` | `POST /v1/auth/apple` (#12) |
 | `app/sample_data.py` | The sample answers |
 | `app/services/` | Empty; #4, #5, #6, #7 and #9 add modules here |
 | `models/` | LightGBM model files from #5 |
@@ -219,7 +264,10 @@ the lead's Render dashboard, not in this repo:
 
 - `PYTHON_VERSION` must be a full version such as `3.12.12` (`3.12` alone isn't accepted), and
   without it a new service gets Python 3.14.
-- `AUTH_DISABLED=1` stays on the public server until #12 lands, then comes off for good.
+- `SESSION_SECRET` (a new random one, never the one in your local `.env`) and `APPLE_BUNDLE_ID`
+  go on before the app signs in with this server. `MAX_CHECKS_PER_DAY` is optional.
+- `AUTH_DISABLED=1` comes off for good once the app on the lead's phone has signed in with this
+  server (#12). Until then everyone shares the `"dev"` allowance.
 - `ANTHROPIC_API_KEY` goes on when #6 merges. From then on every call spends the team's Claude
   credits.
 - Exactly one worker process and one instance: the appraisal jobs (#9) live in one process's
@@ -229,9 +277,8 @@ the lead's Render dashboard, not in this repo:
 The free plan sleeps after about 15 minutes without traffic and takes up to a minute to wake, so
 open `/health` a minute before a demo.
 
-The public URL is not in this repo: until #12 lands the public server runs with
-`AUTH_DISABLED=1`. Ask the lead for the URL in the team chat, and put it in the app's Account
-sheet under "Server address".
+The public URL is not in this repo. Ask the lead for it in the team chat, and put it in the
+app's Account sheet under "Server address".
 
 If Render is down, run the server locally and expose it with a Cloudflare quick tunnel:
 `cloudflared tunnel --url http://localhost:8000` prints a temporary `https://...trycloudflare.com`

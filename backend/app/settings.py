@@ -20,13 +20,15 @@ class Settings(BaseSettings):
 
     # Claude API key. Needed from #6 on; /health and the sample routes work without it.
     ANTHROPIC_API_KEY: str = ""
-    # 1 skips sign-in checks until #12 lands. Never set it on the public host after #12.
+    # 1 skips the session-token check on /v1 routes: everyone is "dev". Local testing only, never
+    # on the public host once the app signs in (#12).
     AUTH_DISABLED: bool = False
-    # Appraisals allowed per person per day (#12).
+    # Appraisals allowed per person per day; listing reads and prechecks get 5 times as many (#12).
     MAX_CHECKS_PER_DAY: int = 20
     # The app's bundle ID, which Apple sign-in tokens must name as their audience (#12).
     APPLE_BUNDLE_ID: str = "ca.bchacks.fuzeappraisals"
-    # Signs the session tokens the backend hands out (#12).
+    # Signs the session tokens the backend hands out, at least 32 characters (#12). Without it
+    # nobody can sign in, and with AUTH_DISABLED off every /v1 route answers 500.
     SESSION_SECRET: str = ""
 
 
