@@ -214,10 +214,13 @@ def test_every_v1_route_answers_with_sample_json(client):
     UUID(responses["appraisal"].json()["jobId"])
 
     # The job itself is tested in tests/test_appraisal.py. Here: the answer's shape.
+    # This client isn't opened with `with`, so each request gets its own event loop. If the
+    # job hasn't finished when the POST's loop closes (a slow CI runner), it's cancelled and
+    # reads "failed". The server keeps one loop, so this only happens in this test.
     job = responses["appraisal/{jobId}"]
     assert job.status_code == 200
     assert set(job.json()) == {"status", "report", "error"}
-    assert job.json()["status"] in ("queued", "running", "done")
+    assert job.json()["status"] in ("queued", "running", "done", "failed")
 
 
 def test_appraisal_takes_photos_and_a_full_check(client):
