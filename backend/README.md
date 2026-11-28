@@ -72,6 +72,29 @@ the same name (it reads `Models.swift`), and how every route answers with sign-i
 
 After changing `app/sample_data.py`, regenerate the fixtures with `python -m app.sample_data`.
 
+Plain `pytest` never touches the internet. `pytest -m network` runs the tests marked `network`,
+which call the live APIs (today: the safety-records check against the numbers in #4).
+
+## Safety records (#4)
+
+`app/services/safety.py` decodes VINs with NHTSA vPIC and looks up owner complaints and recalls
+(NHTSA, plus Transport Canada's recall count). It caches every answer in memory and in
+`backend/.cache/` (git-ignored) for a week, and falls back to an older cached answer when the
+APIs can't be reached. A first lookup of a popular car takes several seconds (the 2014 Focus
+takes about 6 s), so fill the cache before a demo, on the machine the server runs on:
+
+```bash
+python -m app.scripts.prewarm
+python -m app.scripts.prewarm --car <make> <model> <year> --vin <VIN>   # the demo car from #31
+```
+
+Check one car or VIN from the command line:
+
+```bash
+python -m app.services.safety ford focus 2014
+python -m app.services.safety --vin 1FADP3F26EL999999
+```
+
 ## Layout
 
 | Path | What's in it |
@@ -85,20 +108,42 @@ After changing `app/sample_data.py`, regenerate the fixtures with `python -m app
 | `app/services/` | Empty; #4, #5, #6, #7 and #9 add modules here |
 | `models/` | LightGBM model files from #5 |
 | `tests/` | The contract test and its fixtures |
+| `app/scripts/` | One-off commands, such as `prewarm.py` (#4) |
+| `.cache/` | Cached safety records and VIN decodes (#4); git-ignored, safe to delete |
 
 ## Deploy
 
-Whatever the host, it needs:
+The backend runs on [Render](https://render.com) as a free web service built from `main`. With
+Render's auto-deploy on (its default), every merge into `main` redeploys it. The settings live in
+the lead's Render dashboard, not in this repo:
 
-- HTTPS, Python 3.12, root directory `backend`
-- Build command: `pip install -r requirements.txt`
-- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1`
+| Setting | Value |
+|---|---|
+| Branch | `main` |
+| Root Directory | `backend` |
+| Language | Python 3 |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1` |
+| Health Check Path | `/health` |
+| Instance Type | Free, one instance |
+| Environment | `PYTHON_VERSION=3.12.12` and the settings above as each is needed (see below) |
+
+- `PYTHON_VERSION` must be a full version such as `3.12.12` (`3.12` alone isn't accepted), and
+  without it a new service gets Python 3.14.
+- `AUTH_DISABLED=1` stays on the public server until #12 lands, then comes off for good.
+- `ANTHROPIC_API_KEY` goes on when #6 merges. From then on every call spends the team's Claude
+  credits.
 - Exactly one worker process and one instance: the appraisal jobs (#9) live in one process's
-  memory. `--workers 1` stops uvicorn from picking up a `WEB_CONCURRENCY` the host might set.
-- The variables above, set in the host's dashboard, never committed.
+  memory, and a redeploy drops any job in flight. `--workers 1` stops uvicorn from picking up a
+  `WEB_CONCURRENCY` the host might set.
 
-Free tiers can sleep when idle and take a while to wake, so open `/health` a minute before a demo.
+The free plan sleeps after about 15 minutes without traffic and takes up to a minute to wake, so
+open `/health` a minute before a demo.
 
 The public URL is not in this repo: until #12 lands the public server runs with
-`AUTH_DISABLED=1`, and from #6 on every call spends the team's Claude credits. Ask the lead for
-the URL in the team chat, and put it in the app's Account sheet under "Server address".
+`AUTH_DISABLED=1`. Ask the lead for the URL in the team chat, and put it in the app's Account
+sheet under "Server address".
+
+If Render is down, run the server locally and expose it with a Cloudflare quick tunnel:
+`cloudflared tunnel --url http://localhost:8000` prints a temporary `https://...trycloudflare.com`
+address that works while the laptop stays awake and online.
