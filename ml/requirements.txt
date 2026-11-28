@@ -1,0 +1,6 @@
+pandas
+pyarrow
+lightgbm
+requests
+kaggle
+anthropic
