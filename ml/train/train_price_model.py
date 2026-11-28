@@ -125,7 +125,8 @@ def main(argv: list[str] | None = None) -> None:
     by_date = train.sort_values("posted_date", kind="stable")
     n_valid = int(len(by_date) * VALID_SHARE)
     fit, valid = by_date.iloc[:-n_valid], by_date.iloc[-n_valid:]
-    print(f"{len(df):,} listings: {len(fit):,} fit + {len(valid):,} validation (from {valid.posted_date.min().date()})"
+    print(f"{len(df):,} listings posted {df.posted_date.min().date()} to {df.posted_date.max().date()}:"
+          f" {len(fit):,} fit + {len(valid):,} validation (from {valid.posted_date.min().date()})"
           f" = {len(train):,} training, {len(test):,} holdout from {cutoff.date()}")
 
     categories = F.fit_categories(train)
