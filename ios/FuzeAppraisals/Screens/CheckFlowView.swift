@@ -4,8 +4,10 @@ import SwiftUI
 /// then the checking screen and the report. Closing saves the check so it can be finished later.
 struct CheckFlowView: View {
     @Environment(CheckStore.self) private var store
+    @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
     @AppStorage("demoRedFlag") private var demoRedFlag = false
+    @AppStorage("demoFailure") private var demoFailure = "none"
     @AppStorage("serviceMode") private var serviceMode: ServiceMode = .sample
     @AppStorage("serverURL") private var serverURL = ""
 
@@ -26,8 +28,21 @@ struct CheckFlowView: View {
 
     private var service: any AppraisalService {
         switch serviceMode {
-        case .sample: return MockAppraisalService(simulateRedFlag: demoRedFlag)
+        case .sample:
+            return MockAppraisalService(simulateRedFlag: demoRedFlag, simulatedError: simulatedError)
         case .live: return BackendAppraisalService(address: serverURL)
+        }
+    }
+
+    private var simulatedError: AppraisalError? {
+        switch demoFailure {
+        case "unreadable": .unreadableScreenshot
+        case "offline": .offline
+        case "timedOut": .timedOut
+        case "unauthorized": .unauthorized
+        case "rateLimited": .rateLimited
+        case "server": .server(message: "Test failure from the Account sheet.")
+        default: nil
         }
     }
 
@@ -41,7 +56,6 @@ struct CheckFlowView: View {
         // The camera steps hide the status bar. It's controlled here, not in those steps, so it
         // comes back before the flow closes (a dismissed cover otherwise leaves it hidden).
         .statusBarHidden(!isLeaving && (step == .vin || step == .walkAround))
-        .failureAlert("Couldn't check the price", error: $precheckError)
     }
 
     @ViewBuilder
@@ -51,6 +65,7 @@ struct CheckFlowView: View {
             ListingStepView(
                 service: service,
                 onClose: close,
+                onSignIn: signInAgain,
                 onRead: { details in
                     check.listing = details
                     go(.details)
@@ -58,7 +73,11 @@ struct CheckFlowView: View {
                 onTypeInstead: { go(.details) }
             )
         case .details:
-            DetailsStepView(listing: $check.listing, isWorking: isWorking, onBack: back, onClose: close, onConfirm: confirmDetails)
+            DetailsStepView(
+                listing: $check.listing, isWorking: isWorking, error: precheckError,
+                onBack: back, onClose: close, onConfirm: confirmDetails, onSignIn: signInAgain,
+                onAcknowledge: { precheckError = nil }
+            )
         case .price:
             PriceStepView(check: check, onBack: back, onClose: close, onNext: { go(.whatToCheck) })
         case .whatToCheck:
@@ -68,13 +87,14 @@ struct CheckFlowView: View {
         case .walkAround:
             WalkAroundStepView(check: $check, onBack: back, onClose: close, onNext: { go(.checking) })
         case .checking:
-            CheckingView(check: check, service: service, onClose: close, onDone: finish)
+            CheckingView(check: check, service: service, onClose: close, onSignIn: signInAgain, onDone: finish)
         case .report:
             ReportView(check: check, onDone: { leave(message: nil) })
         }
     }
 
     private func go(_ next: CheckStep) {
+        precheckError = nil
         movingForward = next > step
         withAnimation(.snappy(duration: 0.32)) { step = next }
     }
@@ -86,15 +106,21 @@ struct CheckFlowView: View {
 
     /// Prices the listing, then shows the Price step. On a failure the Details step stays put.
     private func confirmDetails() {
+        guard !isWorking, check.listing.isComplete else { return }
+        precheckError = nil
         isWorking = true
         Task {
             do {
-                check.precheck = try await service.precheck(for: check.listing)
+                let precheck = try await service.precheck(for: check.listing)
                 isWorking = false
+                guard !isLeaving, step == .details else { return }
+                check.precheck = precheck
                 go(.price)
             } catch {
                 isWorking = false
-                if !(error is CancellationError) { precheckError = AppraisalError(error) }
+                if !isLeaving, step == .details, !(error is CancellationError) {
+                    precheckError = AppraisalError(error)
+                }
             }
         }
     }
@@ -118,6 +144,11 @@ struct CheckFlowView: View {
         check.step = step == .checking ? .walkAround : step
         store.save(check)
         leave(message: "Saved to your checks.")
+    }
+
+    private func signInAgain() {
+        close()
+        session.signOut()
     }
 
     private func leave(message: String?) {

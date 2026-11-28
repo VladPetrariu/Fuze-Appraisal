@@ -18,19 +18,23 @@ protocol AppraisalService {
 struct MockAppraisalService: AppraisalService {
     /// Prototype switch (Account sheet): makes the next report show an odometer red flag.
     var simulateRedFlag = false
+    var simulatedError: AppraisalError? = nil
 
     func readListing(screenshot: Data) async throws -> ListingDetails {
         try await Task.sleep(for: .seconds(1.2))
+        if let simulatedError { throw simulatedError }
         return MockData.focusListing
     }
 
     func precheck(for listing: ListingDetails) async throws -> Precheck {
         try await Task.sleep(for: .seconds(0.8))
+        if let simulatedError { throw simulatedError }
         return MockData.precheck(for: listing)
     }
 
     func appraise(_ check: CarCheck) async throws -> Report {
         try await Task.sleep(for: .seconds(3.6))
+        if let simulatedError { throw simulatedError }
         return simulateRedFlag ? MockData.reportWithRedFlag(for: check) : MockData.report(for: check)
     }
 }
