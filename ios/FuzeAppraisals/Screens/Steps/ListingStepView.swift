@@ -13,6 +13,7 @@ struct ListingStepView: View {
     @State private var screenshot: UIImage?
     @State private var screenshotData: Data?
     @State private var isReading = false
+    @State private var error: AppraisalError?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,6 +50,7 @@ struct ListingStepView: View {
                 }
             }
         }
+        .failureAlert("Couldn't read the ad", error: $error)
     }
 
     private var dropArea: some View {
@@ -87,10 +89,16 @@ struct ListingStepView: View {
         screenshot = image
     }
 
+    /// Reads the ad, then shows the Details step. On a failure the screenshot stays on screen.
     private func read() async {
         isReading = true
-        let details = try? await service.readListing(screenshot: screenshotData ?? Data())
-        isReading = false
-        onRead(details ?? MockData.focusListing)
+        do {
+            let details = try await service.readListing(screenshot: screenshotData ?? Data())
+            isReading = false
+            onRead(details)
+        } catch {
+            isReading = false
+            if !(error is CancellationError) { self.error = AppraisalError(error) }
+        }
     }
 }
