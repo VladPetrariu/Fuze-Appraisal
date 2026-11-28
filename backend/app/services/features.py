@@ -6,12 +6,11 @@ three. This file imports only pandas, numpy and ml.pipeline.normalize, never app
 as app.services.features (run from backend/) and as backend.app.services.features (run from the
 repo root).
 
-Why age_years and not year: every ad in the Craigslist set was posted in spring 2021, so in the
-training rows age_years = 2021 - year exactly and the model can't tell the two apart. Serving
-sets age_years = 2026 - year, so a 2014 car is priced like the 12-year-old cars of the same make
-and model in 2021, in 2026 dollars: the plan's rule, "priced from same-model cars at the same
-age". Giving the model year as well would let it price every car at its 2021 age, about five
-years too young and too dear.
+Why age_years and not year: training uses age_years = posted year - model year and serving uses
+2026 - model year, so a car is priced like same-model cars that were the same age when their ads
+went up, in 2026 dollars (the plan's rule), whenever the ads were posted. The model doesn't get
+the model year as well: when most ads went up in one year the two say the same thing, and a
+model given both can price a car at the age it would have had back then instead of its age now.
 """
 
 from __future__ import annotations

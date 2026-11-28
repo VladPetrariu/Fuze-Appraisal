@@ -5,10 +5,12 @@ Run from the repo root:
 
     python -m ml.train.train_price_model
 
-Reads data/clean/listings.parquet and data/clean/listings_meta.json (#24). Trains only on rows
-where is_test is false: #24 flagged the newest 10% as is_test and #25 scores exactly those, so
-this script never re-splits. The newest 10% of the training rows pick the number of rounds
-(early stopping); each booster is then refitted on all training rows with that many rounds.
+Reads data/clean/listings.parquet and data/clean/listings_meta.json (#24). Uses private sellers'
+ads only (seller_type "owner"): dealers ask retail, and the app prices private sales. Trains only on
+rows where is_test is false: #24 flagged the newest 10% as is_test and #25 scores exactly those, so
+this script never re-splits. Training drops reposts (the same make, model, year, km and price in
+another region). The newest 10% of the training rows pick the number of rounds (early stopping);
+each booster is then refitted on all training rows with that many rounds.
 
 Writes to backend/models/: price_p10.txt ... price_p90.txt, price_meta.json and comps.parquet.
 """
@@ -47,7 +49,10 @@ PARAMS = {
     "verbose": -1,
 }
 
-LISTING_COLUMNS = {"make", "model", "model_raw", "year", "odometer_km", "price_cad", "posted_date", "body_type", "is_test"}
+SELLER = "owner"  # private sellers; the table's other seller_type is "dealer" (#54)
+REPOST_KEY = ["make", "model", "year", "odometer_km", "price_usd"]  # one ad posted in several regions
+LISTING_COLUMNS = {"make", "model", "model_raw", "year", "odometer_km", "price_cad", "price_usd",
+                   "posted_date", "body_type", "is_test"}
 COMPS_COLUMNS = ["make", "base_model", "model", "model_raw", "year", "odometer_km", "price_cad", "posted_date", "body_type"]
 COMPS_LIMIT_MB = 50  # bigger than this and comps.parquet stays out of git (backend/README.md)
 SANITY_CARS = [(2014, "Ford", "Focus", 128_000), (2016, "Honda", "Civic", 96_000), (2015, "Ford", "F-150", 171_000)]
@@ -92,8 +97,9 @@ def holdout_metrics(prices: np.ndarray, crossed: np.ndarray, actual: np.ndarray)
 
 
 def comps_table(df: pd.DataFrame) -> pd.DataFrame:
-    """Every clean listing, train and holdout alike, keyed for find_comps() and #28."""
-    comps = F.add_keys(df)[COMPS_COLUMNS].copy()
+    """Every private seller's listing, train and holdout alike, without reposts, keyed for
+    find_comps() and #28."""
+    comps = F.add_keys(df.drop_duplicates(REPOST_KEY))[COMPS_COLUMNS].copy()
     comps["posted_date"] = comps["posted_date"].dt.date
     comps = comps.astype({"year": "int16", "odometer_km": "int32", "price_cad": "int32"})
     for col in ("make", "base_model", "model", "body_type"):
@@ -114,20 +120,27 @@ def main(argv: list[str] | None = None) -> None:
     df["posted_date"] = pd.to_datetime(df["posted_date"])
 
     is_test = df["is_test"].astype(bool)
-    train, test = df[~is_test], df[is_test]
-    cutoff = test["posted_date"].min()
+    cutoff = df.loc[is_test, "posted_date"].min()
     meta_cutoff = find_key(listings_meta, "cutoff")
     if isinstance(meta_cutoff, str) and pd.Timestamp(meta_cutoff[:10]) != cutoff:
         print(f"WARNING: listings_meta.json says the cutoff is {meta_cutoff}, the rows say {cutoff.date()}")
-    if train["posted_date"].max() > cutoff:
+    if df.loc[~is_test, "posted_date"].max() > cutoff:
         raise SystemExit("Training rows posted after the holdout cutoff: is_test isn't the newest 10%")
+    posted = [df["posted_date"].min().date().isoformat(), df["posted_date"].max().date().isoformat()]
+    n_listings = len(df)
+    if "seller_type" in df.columns:
+        df = df[df["seller_type"] == SELLER]
+    is_test = df["is_test"].astype(bool)
+    train_all, test = df[~is_test], df[is_test]
+    train = train_all.drop_duplicates(REPOST_KEY)
 
     by_date = train.sort_values("posted_date", kind="stable")
     n_valid = int(len(by_date) * VALID_SHARE)
     fit, valid = by_date.iloc[:-n_valid], by_date.iloc[-n_valid:]
-    print(f"{len(df):,} listings posted {df.posted_date.min().date()} to {df.posted_date.max().date()}:"
-          f" {len(fit):,} fit + {len(valid):,} validation (from {valid.posted_date.min().date()})"
-          f" = {len(train):,} training, {len(test):,} holdout from {cutoff.date()}")
+    print(f"{n_listings:,} listings posted {posted[0]} to {posted[1]}, {len(df):,} from {SELLER}s."
+          f" Training {len(train):,} ({len(train_all) - len(train):,} reposts dropped):"
+          f" {len(fit):,} fit + {len(valid):,} validation from {valid.posted_date.min().date()}."
+          f" Holdout {len(test):,} from {cutoff.date()}")
 
     categories = F.fit_categories(train)
     print(f"Categories: {len(categories['make'])} makes, {len(categories['base_model'])} base models"
@@ -176,8 +189,10 @@ def main(argv: list[str] | None = None) -> None:
         "categories": categories,
         "holdout_cutoff_date": cutoff.date().isoformat(),
         "validation_start_date": valid["posted_date"].min().date().isoformat(),
-        "posted_dates": [df["posted_date"].min().date().isoformat(), df["posted_date"].max().date().isoformat()],
-        "rows": {"listings": len(df), "train": len(train), "fit": len(fit), "validation": len(valid), "holdout": len(test)},
+        "posted_dates": posted,
+        "seller_type": SELLER,
+        "rows": {"listings": n_listings, SELLER: len(df), "train": len(train), "reposts_dropped": len(train_all) - len(train),
+                 "fit": len(fit), "validation": len(valid), "holdout": len(test)},
         "params": {**PARAMS, "max_rounds": MAX_ROUNDS, "early_stopping": EARLY_STOPPING},
         "rounds": rounds,
         "holdout": metrics,
@@ -192,7 +207,7 @@ def main(argv: list[str] | None = None) -> None:
     comps_table(df).to_parquet(comps_path, index=False, compression="zstd")
     size_mb = comps_path.stat().st_size / 1e6
     note = "commit it" if size_mb < COMPS_LIMIT_MB else "too big for git: upload it to the host (backend/README.md)"
-    print(f"Wrote 5 boosters, price_meta.json and comps.parquet ({len(df):,} rows, {size_mb:.1f} MB: {note})"
+    print(f"Wrote 5 boosters, price_meta.json and comps.parquet ({size_mb:.1f} MB: {note})"
           f" to {args.out} in {time.perf_counter() - started:.0f} s")
 
 
