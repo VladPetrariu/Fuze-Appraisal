@@ -1,15 +1,15 @@
 """Comparable past sales for a listing (#5): the count behind Precheck.comparableCount (the app
 calls fewer than 20 thin) and up to five past ads it shows as evidence.
 
-Comparable means the same make and base model, kilometres within 25,000 and, with MATCH_ON =
-"model_year" (the plan's rule), a model year within 2 of the listing's. Every ad is from spring
-2021, so those cars were five years younger then than the listing is now, and their prices sit
-above a range priced at today's age. MATCH_ON = "age" keeps the ads whose age when posted is
-within 2 years of the listing's age today, the same rows the model prices it from: a 2014 Focus
-in 2026 is compared with 2007 to 2011 Focuses posted in 2021, each titled with its own year.
+Comparable means a private seller's ad for the same make and base model, kilometres within
+25,000 and, with MATCH_ON = "age" (agreed with the lead), an age when posted within 2 years of
+the listing's age now: the same rows the model prices it from. For ads posted in 2026 that's the
+same as a model year within 2 (MATCH_ON = "model_year", the plan's original rule). The two only
+differ for older ads, which model-year matching would show at the prices of younger cars.
 
-The table is backend/models/comps.parquet, every clean listing with its price in 2026 CAD,
-written by ml/train/train_price_model.py and loaded once, on first use.
+The table is backend/models/comps.parquet: every private seller's clean listing (no dealers, no
+reposts) with its price in 2026 CAD, written by ml/train/train_price_model.py and loaded once,
+on first use.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from . import features as F
 from .pricing import listing_inputs, round_to
 
 COMPS_PATH = F.MODELS_DIR / "comps.parquet"
-MATCH_ON = "age"  # or "model_year", the plan's original rule: see above
+MATCH_ON = "age"  # or "model_year": see above
 YEAR_WINDOW = 2
 KM_WINDOW = 25_000
 MAX_ADS = 5

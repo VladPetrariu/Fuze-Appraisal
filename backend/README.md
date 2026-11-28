@@ -89,8 +89,8 @@ After changing `app/sample_data.py`, regenerate the fixtures with `python -m app
 ## Price model (#5)
 
 Every price comes from five LightGBM quantile boosters in `models/`: P10, P25, P50, P75 and P90
-of `log(price_cad)`, trained on the clean Craigslist table from #24 (2026 CAD). Claude never sets
-a price.
+of `log(price_cad)`, trained on private sellers' ads in the clean Craigslist table from #24
+(2026 CAD). Claude never sets a price.
 
 | File | What it does |
 |---|---|
@@ -99,7 +99,7 @@ a price.
 | `app/services/comps.py` | `find_comps(listing) -> (comparableCount, pastAds)`; `load_comps()` is the table #28 reads |
 | `models/price_p10.txt` ... `price_p90.txt` | The boosters |
 | `models/price_meta.json` | Training date, row counts, the holdout cutoff date (#25 checks it), features, category lists, the CPI and FX factors and the holdout numbers |
-| `models/comps.parquet` | Every clean listing, for comparable sales |
+| `models/comps.parquet` | Every private seller's clean listing (no reposts), for comparable sales |
 
 Quick check, from `backend/`:
 
@@ -120,7 +120,8 @@ pip install -r ml/requirements.txt
 python -m ml.train.train_price_model
 ```
 
-It takes about a minute. It trains only on rows where `is_test` is false (#25 scores the rest),
+It takes about a minute. It keeps private sellers' ads only (`seller_type == "owner"`: dealers
+ask retail), trains only on rows where `is_test` is false (#25 scores the rest), drops reposts,
 uses the newest 10% of the training rows to pick the number of rounds, refits on all training
 rows, prints the holdout's median % error and P10-to-P90 share, and rewrites the seven files in
 `models/`. Commit them together; the server checks at startup that `price_meta.json` lists the
@@ -131,16 +132,17 @@ features `features.py` builds.
 - **Inputs:** make, model, year and kilometres, all the app knows before the VIN step. Make and
   model go through `normalize_make` and `model_key` from `ml/pipeline/normalize.py` before any
   lookup, so `"Ford" "F-150 XLT"` and the table's `ford` `f150` match.
-- **Age, not model year.** Every ad was posted in spring 2021, so the model learns prices by age:
-  a 2014 car in 2026 is priced like the 12-year-old cars of the same model in 2021, in 2026
-  dollars. Feeding it the model year as well would price every car at its 2021 age.
+- **Age, not model year.** The model learns prices by age when the ad went up (posted year minus
+  model year) and serves with 2026 minus model year, so a car is priced like same-model cars of
+  the same age, in 2026 dollars, whenever the ads were posted. Given the model year as well, it
+  could price a car at the age it had when the ads went up.
 - **Rare and unseen cars:** a make or base model with fewer than 30 training rows, or one the
   table has never seen, is priced as `other`. Its comp count is small, so the app shows its
   thin-data note.
-- **Comparable sales:** the same make and base model, kilometres within 25,000, and an age when
-  posted within 2 years of the listing's age now (a 2014 Focus gets 2007 to 2011 Focuses, each
-  titled with its own year). That keeps the past ads in line with the range. `MATCH_ON` in
-  `comps.py` switches back to "model year within 2", whose 2021 prices sit above the range.
+- **Comparable sales:** private sellers' ads for the same make and base model, kilometres within
+  25,000, and an age when posted within 2 years of the listing's age now, the same rows the model
+  prices from. For ads posted in 2026 that's the same as a model year within 2; `MATCH_ON` in
+  `comps.py` switches to plain model years.
 
 ### `ml/` and `models/` on the host
 
