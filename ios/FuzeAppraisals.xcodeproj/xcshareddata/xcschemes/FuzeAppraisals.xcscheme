@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "5B3F00000000000000000006"
-               BuildableName = "Hindsight.app"
-               BlueprintName = "Hindsight"
-               ReferencedContainer = "container:Hindsight.xcodeproj">
+               BuildableName = "FuzeAppraisals.app"
+               BlueprintName = "FuzeAppraisals"
+               ReferencedContainer = "container:FuzeAppraisals.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -44,9 +44,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "5B3F00000000000000000006"
-            BuildableName = "Hindsight.app"
-            BlueprintName = "Hindsight"
-            ReferencedContainer = "container:Hindsight.xcodeproj">
+            BuildableName = "FuzeAppraisals.app"
+            BlueprintName = "FuzeAppraisals"
+            ReferencedContainer = "container:FuzeAppraisals.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -61,9 +61,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "5B3F00000000000000000006"
-            BuildableName = "Hindsight.app"
-            BlueprintName = "Hindsight"
-            ReferencedContainer = "container:Hindsight.xcodeproj">
+            BuildableName = "FuzeAppraisals.app"
+            BlueprintName = "FuzeAppraisals"
+            ReferencedContainer = "container:FuzeAppraisals.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

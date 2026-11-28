@@ -94,6 +94,7 @@ struct ReportView: View {
             if let flag = report.redFlag {
                 SectionTitle(text: "Checks")
                 checkRows(report.checks)
+                inspectionGuide(report.inspectionGuide)
                 SectionTitle(text: "Private sale price")
                 ValueRow(label: "At \(Format.km(check.listing.kilometres ?? 0))", note: "(the ad)", value: Format.range(report.privateLow, report.privateHigh))
                 ValueRow(label: "At \(Format.km(flag.photoKilometres))", note: "(the photo)", value: Format.range(flag.repricedLow, flag.repricedHigh), showsDivider: false)
@@ -104,6 +105,7 @@ struct ReportView: View {
                 ValueRow(label: "Condition", value: report.condition, valueNote: "from your photos", showsDivider: false)
                 SectionTitle(text: "Checks")
                 checkRows(report.checks)
+                inspectionGuide(report.inspectionGuide)
                 SectionTitle(text: "Same money, other cars")
                 ForEach(Array(report.similarCars.enumerated()), id: \.offset) { index, car in
                     Text(car)
@@ -124,6 +126,22 @@ struct ReportView: View {
         .padding(.bottom, 24)
     }
 
+    /// "How to inspect this car": numbered steps, most important first. Hidden for reports saved
+    /// before the guide existed.
+    @ViewBuilder
+    private func inspectionGuide(_ steps: [InspectionStep]?) -> some View {
+        if let steps, !steps.isEmpty {
+            SectionTitle(text: "How to inspect this car")
+            Text("Most important first: what your photos showed, then what owners of this model report.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.textSecondary)
+                .padding(.bottom, 2)
+            ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                InspectionStepRow(number: index + 1, step: step, showsDivider: index < steps.count - 1)
+            }
+        }
+    }
+
     private func checkRows(_ items: [CheckItem]) -> some View {
         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
             CheckRow(item: item, showsDivider: index < items.count - 1)
@@ -139,10 +157,10 @@ struct ReportView: View {
     private var summary: String {
         let title = check.listing.title
         guard let report = check.report else { return title }
-        if let flag = report.redFlag { return "\(title): red flag. \(flag.detail) Checked with Hindsight." }
+        if let flag = report.redFlag { return "\(title): red flag. \(flag.detail) Checked with Fuze Appraisals." }
         let asking = check.listing.askingPrice.map(Format.dollars) ?? "?"
         let offer = report.offer.map(Format.dollars) ?? "?"
-        return "\(title): offer \(offer), asking \(asking). Checked with Hindsight."
+        return "\(title): offer \(offer), asking \(asking). Checked with Fuze Appraisals."
     }
 }
 

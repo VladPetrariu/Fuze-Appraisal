@@ -141,7 +141,8 @@ enum MockData {
             condition: "Good",
             checks: checks,
             similarCars: similarCars(for: check.listing),
-            redFlag: nil
+            redFlag: nil,
+            inspectionGuide: inspectionGuide(for: check)
         )
     }
 
@@ -163,7 +164,86 @@ enum MockData {
             CheckItem(state: .failed, title: "Odometer doesn't match", detail: "\(Format.km(photoKilometres - adKilometres)) more than the ad"),
             at: 0
         )
+        report.inspectionGuide = inspectionGuide(for: check, odometerFlag: report.redFlag)
         return report
+    }
+
+    /// The inspection guide the backend will write: anything the photos showed first, then this
+    /// model's most complained-about area, recalls and standard checks. At most five steps.
+    /// The tire finding stands in for real photo grading.
+    static func inspectionGuide(for check: CarCheck, odometerFlag: RedFlag? = nil) -> [InspectionStep] {
+        let precheck = check.precheck ?? focusPrecheck
+        var steps: [InspectionStep] = []
+
+        if let flag = odometerFlag {
+            steps.append(InspectionStep(
+                source: .photos,
+                title: "Ask about the odometer before anything else",
+                detail: "Ask for service records that show the kilometres over time. If they don't line up, walk away.",
+                reason: flag.detail
+            ))
+        }
+        if check.photosTaken > 0 {
+            steps.append(InspectionStep(
+                source: .photos,
+                title: "Look closely at the front left tire",
+                detail: "Your photo shows wear on the inside edge. Check the other three, and ask when the alignment was last done.",
+                reason: "From your walk-around photos."
+            ))
+        }
+        if let complaints = precheck.complaints {
+            let test = modelTest(for: complaints.topArea, fallback: precheck.testDrive)
+            steps.append(InspectionStep(
+                source: .model,
+                title: test.title,
+                detail: test.detail,
+                reason: "\(Format.number(complaints.topAreaCount)) of \(Format.number(complaints.total)) owner complaints about the \(check.listing.shortTitle) are about the \(complaints.topArea)."
+            ))
+        } else {
+            for standard in precheck.standardChecks.filter({ $0.title != "Tires" }).prefix(2) {
+                steps.append(InspectionStep(
+                    source: .standard,
+                    title: standard.title,
+                    detail: standard.detail,
+                    reason: "No complaint records were found for this model, which can mean missing records."
+                ))
+            }
+        }
+        if precheck.recalls > 0 {
+            steps.append(InspectionStep(
+                source: .recall,
+                title: "Ask for proof of the recall work",
+                detail: "Ask for the dealer receipts, or look the VIN up on the maker's recall page.",
+                reason: "\(precheck.recalls) recalls cover this model in NHTSA's records."
+            ))
+        }
+        steps.append(InspectionStep(
+            source: .standard,
+            title: "Start it from cold",
+            detail: "Ask the seller not to warm it up before you arrive. Listen for rattles at start-up and watch the warning lights.",
+            reason: "A standard check for any used car."
+        ))
+        steps.append(InspectionStep(
+            source: .standard,
+            title: "Look underneath and check the fluids",
+            detail: "Look for drips where it was parked, and clean oil on the dipstick.",
+            reason: "A standard check for any used car."
+        ))
+        return Array(steps.prefix(5))
+    }
+
+    /// A test-drive check written for the area owners complain about most.
+    private static func modelTest(for area: String, fallback: [String]) -> (title: String, detail: String) {
+        switch area {
+        case "powertrain":
+            return ("Test the transmission", "Pull away gently from a stop several times, then drive in stop-and-go traffic. Feel for shudder or hesitation.")
+        case "steering":
+            return ("Test the steering", "Turn the wheel all the way each way while parked, then on a slow drive. Listen for clicks and feel for stiffness.")
+        case "visibility and wipers":
+            return ("Check the windshield and wipers", "Run the wipers at every speed and look along the windshield for cracks.")
+        default:
+            return ("Test what owners complain about", fallback.joined(separator: " "))
+        }
     }
 
     static func similarCars(for listing: ListingDetails) -> [String] {
