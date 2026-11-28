@@ -19,7 +19,9 @@ from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .auth import current_user
+from .auth import appraisal_allowance, lookup_allowance  # the daily caps (#12)
 from .errors import ApiError, describe_validation_errors, error_response
+from .routers.auth import router as auth_router
 from .schemas import AppraisalJob, CarCheck, JobCreated, ListingDetails, Precheck
 from .services import appraisal, condition, listing, pricing
 from .services import precheck as precheck_service
@@ -73,11 +75,13 @@ def health() -> dict[str, bool]:
     return {"ok": True}
 
 
-# POST /v1/auth/apple (#12) goes on a separate router without the current_user dependency.
+# POST /v1/auth/apple (#12) is on its own router, without the current_user dependency.
+app.include_router(auth_router)
+
 v1 = APIRouter(prefix="/v1", dependencies=[Depends(current_user)])
 
 
-@v1.post("/listing/read", response_model=ListingDetails)
+@v1.post("/listing/read", response_model=ListingDetails, dependencies=[Depends(lookup_allowance)])
 async def read_listing(screenshot: Annotated[list[UploadFile], File()]) -> ListingDetails:
     """Read the ad's fields with Claude from one to three screenshots of the same ad, in order,
     each sent as a `screenshot` part (JPEG or PNG, up to 5 MB each). A Marketplace ad usually
@@ -94,7 +98,7 @@ async def read_listing(screenshot: Annotated[list[UploadFile], File()]) -> Listi
     return await listing.read_listing(screenshots)
 
 
-@v1.post("/precheck", response_model=Precheck)
+@v1.post("/precheck", response_model=Precheck, dependencies=[Depends(lookup_allowance)])
 async def precheck(listing: ListingDetails) -> Precheck:
     """The price range, past ads, owner complaints, recalls and what to check for this listing.
     No verdict: the app works it out from the range."""
@@ -110,7 +114,7 @@ def _blank(value: object) -> bool:
     return value is None or (isinstance(value, str) and not value.strip())
 
 
-@v1.post("/appraisal", response_model=JobCreated, status_code=202)
+@v1.post("/appraisal", response_model=JobCreated, status_code=202, dependencies=[Depends(appraisal_allowance)])
 async def start_appraisal(
     request: Request,
     check: Annotated[str, Form(description="The CarCheck as a JSON string")],

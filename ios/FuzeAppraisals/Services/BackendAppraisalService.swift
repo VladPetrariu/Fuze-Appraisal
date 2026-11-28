@@ -6,11 +6,13 @@ import UIKit
 /// what the person picked and decodes the answers.
 struct BackendAppraisalService: AppraisalService {
     let baseURL: URL
-    /// Sent as `Authorization: Bearer …` once sign-in lands (#12). Nil until then: the backend runs
-    /// with `AUTH_DISABLED=1`.
+    /// The backend's session token, sent as `Authorization: Bearer …` on every call (#12).
+    /// `init(address:)` reads it from the Keychain.
     var sessionToken: String?
 
     private static let requestTimeout: TimeInterval = 30
+    /// Signing in is often the call that wakes a sleeping server, which can take up to a minute.
+    private static let signInTimeout: TimeInterval = 60
     private static let pollInterval: Duration = .seconds(1.5)
     private static let appraisalLimit: Duration = .seconds(90)
     /// Keeps uploads well under the server's 5 MB limit.
@@ -78,13 +80,27 @@ struct BackendAppraisalService: AppraisalService {
         let health = try decode(Health.self, from: try await send(makeRequest("GET", "health")))
         guard health.ok else { throw AppraisalError.server(message: "The server answered but isn't ready.") }
     }
+
+    /// POST /v1/auth/apple: swaps Sign in with Apple's identity token (the JWT as a string) for the
+    /// backend's session token (#12). A token the server turns down throws `.unauthorized` without
+    /// signing anyone out.
+    func signIn(identityToken: String) async throws -> String {
+        var request = try makeRequest("POST", "v1/auth/apple")
+        request.setValue(nil, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try encoder.encode(AppleSignIn(identityToken: identityToken))
+        request.timeoutInterval = Self.signInTimeout
+        let answer = try decode(SessionToken.self, from: try await send(request, signsOutOnUnauthorized: false))
+        guard !answer.token.isEmpty else { throw Self.unreadableAnswer }
+        return answer.token
+    }
 }
 
 extension BackendAppraisalService {
-    /// The service for the server address typed in Account. A missing `https://` is added. When the
-    /// address still isn't an http or https address, every call throws
-    /// `.server(message: "Set a server address in Account.")`.
-    init(address: String, sessionToken: String? = nil) {
+    /// The service for the server address typed in Account, with the session token from the
+    /// Keychain. A missing `https://` is added. When the address still isn't an http or https
+    /// address, every call throws `.server(message: "Set a server address in Account.")`.
+    init(address: String, sessionToken: String? = Keychain.load()) {
         var text = address.trimmingCharacters(in: .whitespacesAndNewlines)
         if !text.isEmpty, !text.contains("://") { text = "https://" + text }
         self.init(baseURL: URL(string: text) ?? Self.noAddress, sessionToken: sessionToken)
@@ -129,8 +145,9 @@ private extension BackendAppraisalService {
         return request
     }
 
-    /// The body of a 2xx answer. Everything else becomes an `AppraisalError`.
-    func send(_ request: URLRequest) async throws -> Data {
+    /// The body of a 2xx answer. Everything else becomes an `AppraisalError`. A 401 also signs the
+    /// person out (`Session.signInExpired`), so the sign-in screen gets a new token.
+    func send(_ request: URLRequest, signsOutOnUnauthorized: Bool = true) async throws -> Data {
         let data: Data
         let response: URLResponse
         do {
@@ -144,7 +161,11 @@ private extension BackendAppraisalService {
             #if DEBUG
             if body == nil { Self.log("HTTP \(http.statusCode) from \(request.url?.path() ?? "")", data: data) }
             #endif
-            throw Self.mapped(status: http.statusCode, body: body)
+            let failure = Self.mapped(status: http.statusCode, body: body)
+            if failure == .unauthorized, signsOutOnUnauthorized {
+                await MainActor.run { NotificationCenter.default.post(name: Session.signInExpired, object: nil) }
+            }
+            throw failure
         }
         return data
     }
@@ -238,6 +259,14 @@ private struct ErrorBody: Decodable {
 
 private struct Health: Decodable {
     let ok: Bool
+}
+
+private struct AppleSignIn: Encodable {
+    let identityToken: String
+}
+
+private struct SessionToken: Decodable {
+    let token: String
 }
 
 /// A multipart/form-data body.

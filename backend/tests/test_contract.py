@@ -70,8 +70,14 @@ def sample_listing_reader(monkeypatch):
     monkeypatch.setattr(listing, "read_listing", read)
 
 
+# Signs the session tokens in these tests (#12). Never a real secret.
+TEST_SECRET = "a-test-session-secret-that-is-long-enough-1234"
+
+
 def client_with(auth_disabled: bool) -> TestClient:
-    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, AUTH_DISABLED=auth_disabled)
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        _env_file=None, AUTH_DISABLED=auth_disabled, SESSION_SECRET=TEST_SECRET
+    )
     return TestClient(app, raise_server_exceptions=False)
 
 
@@ -227,7 +233,7 @@ def test_every_v1_route_needs_auth(locked_client):
         assert_error(response, 401, "unauthorized")
 
 
-def test_a_token_is_not_enough_until_sign_in_lands(locked_client):
+def test_a_made_up_token_is_unauthorized(locked_client):
     for response in call_every_v1_route(locked_client, headers={"Authorization": "Bearer abc"}).values():
         assert_error(response, 401, "unauthorized")
 

@@ -2,7 +2,7 @@
 
 import pytest
 
-from app import sample_data
+from app import auth, sample_data
 from app.schemas import ListingDetails
 from app.services import advice, comps, pricing, safety
 
@@ -51,3 +51,14 @@ def sample_sources(monkeypatch):
     monkeypatch.setattr(comps, "find_comps", find_comps)
     monkeypatch.setattr(safety, "safety_record", safety_record)
     monkeypatch.setattr(advice, "precheck_advice", precheck_advice)
+
+
+@pytest.fixture(autouse=True)
+def fresh_daily_caps():
+    """Every test starts with no appraisals or lookups used today (#12). With AUTH_DISABLED=1
+    every caller is "dev", so without this the tests would share one day's allowance."""
+    auth.appraisals.clear()
+    auth.lookups.clear()
+    yield
+    auth.appraisals.clear()
+    auth.lookups.clear()
