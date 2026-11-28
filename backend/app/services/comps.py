@@ -27,6 +27,7 @@ MATCH_ON = "age"  # or "model_year": see above
 YEAR_WINDOW = 2
 KM_WINDOW = 25_000
 MAX_ADS = 5
+JUNK_BELOW, JUNK_ABOVE = 0.4, 2.5  # ads priced outside these shares of the matches' median don't count
 
 # Names title case gets wrong, by (make, base model) or by base model alone.
 TITLES = {
@@ -83,6 +84,9 @@ def find_comps(listing: ListingDetails) -> tuple[int, list[PastAd]]:
     km_gap = (same["odometer_km"].astype("int64") - kilometres).abs()
     near = same.assign(year_gap=year_gap, km_gap=km_gap)
     near = near[(near["year_gap"] <= YEAR_WINDOW) & (near["km_gap"] <= KM_WINDOW)]
+    if len(near):  # junk prices, like a $1,400 2016 Civic, aren't evidence
+        median = near["price_cad"].median()
+        near = near[near["price_cad"].between(median * JUNK_BELOW, median * JUNK_ABOVE)]
 
     title_model = display_model(make_key, base_model)
     ads: list[PastAd] = []

@@ -149,7 +149,7 @@ features `features.py` builds.
 `features.py` imports `ml.pipeline.normalize` from the repo root. Run from `backend/` without
 `PYTHONPATH=..`, it adds the repo root to `sys.path` itself, so the host needs the whole repo
 checked out, not just `backend/` (a "root directory: backend" setting is fine if the host still
-clones everything). `models/comps.parquet` is committed: it's a few MB, under the 50 MB limit. If
+clones everything). `models/comps.parquet` is committed: it's under 1 MB, far below the 50 MB limit. If
 a rebuild ever goes over 50 MB, add it to `.gitignore` and copy it into `backend/models/` on the
 host after each deploy.
 
