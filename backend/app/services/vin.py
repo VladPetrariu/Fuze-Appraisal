@@ -64,8 +64,14 @@ class VinResult:
     decoded_make: str = ""
 
 
+# Makes people write in capitals, which title case would get wrong ("Bmw").
+CAPITAL_MAKES = {"BMW", "GMC", "MG", "AMC", "SRT"}
+
+
 def display_make(make: str) -> str:
-    """vPIC's "FORD" or "MERCEDES-BENZ" as people write it: "Ford", "Mercedes-Benz"."""
+    """vPIC's "FORD" or "MERCEDES-BENZ" as people write it: "Ford", "Mercedes-Benz", "BMW"."""
+    if make.upper() in CAPITAL_MAKES:
+        return make.upper()
     return make.title() if make.isupper() else make
 
 
