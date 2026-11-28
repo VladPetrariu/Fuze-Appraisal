@@ -21,6 +21,9 @@ from app.services import listing
 from app.settings import Settings, get_settings
 
 FIXTURES = Path(__file__).parent / "fixtures"
+# /v1/precheck runs the price model, NHTSA lookups and Claude (#7). These tests use MockData's
+# Focus sample instead (tests/conftest.py) and stay offline.
+pytestmark = pytest.mark.usefixtures("sample_sources")
 MODELS_SWIFT = Path(__file__).resolve().parents[2] / "ios" / "FuzeAppraisals" / "Models" / "Models.swift"
 
 FIXTURE_SCHEMAS = {
