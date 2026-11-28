@@ -107,13 +107,20 @@ def read_answers(path: Path) -> list[dict[str, str]]:
                 f"{path} is missing the column(s) {', '.join(missing)}. "
                 "Fix ANSWER_COLUMNS at the top of this script to match its header."
             )
-        rows = []
+        rows, unanswered = [], []
         for raw in reader:
             row = {(k or "").strip(): (v or "").strip() for k, v in raw.items()}
             if not row.get("file"):
                 continue
             # Extra columns, such as #32's `notes`, are ignored.
-            rows.append({ours: row.get(theirs, "") for theirs, ours in ANSWER_COLUMNS.items()})
+            answer = {ours: row.get(theirs, "") for theirs, ours in ANSWER_COLUMNS.items()}
+            # A row with a file name but no answers yet (#32 still being filled in) isn't scored.
+            if not any(answer[f] for f in FIELDS):
+                unanswered.append(answer["file"])
+                continue
+            rows.append(answer)
+        if unanswered:
+            print(f"Skipping {len(unanswered)} row(s) with no answers yet: {', '.join(unanswered)}")
         return rows
 
 
