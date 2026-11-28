@@ -111,7 +111,7 @@ struct CheckingView: View {
     /// Ticks the lines off while the report is made; the last line waits for the real answer.
     /// On a failure the screen stays put and the alert offers to try again.
     private func run() async {
-        async let report = service.appraise(check)
+        async let report = service.appraise(check, photos: PhotoStore.allData(checkID: check.id))
         for index in 0..<(lines.count - 1) {
             try? await Task.sleep(for: .milliseconds(650))
             withAnimation(.spring(duration: 0.3)) { completed = index + 1 }

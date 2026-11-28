@@ -2,8 +2,10 @@ import SwiftUI
 
 /// Step 6, at the car: eight guided photos, one at a time.
 ///
-/// The prototype's shutter counts a photo without the camera (the Simulator has none); on a phone
-/// it will capture through AVFoundation and send the photos for grading.
+/// The shutter takes a photo with the back camera and saves it on the phone with `PhotoStore`
+/// right away; `CheckingView` sends them for grading. Without a camera the step still completes:
+/// the Simulator saves a placeholder for each shot, and a phone with no camera or no camera access
+/// counts each shot without a photo.
 struct WalkAroundStepView: View {
     @Binding var check: CarCheck
     let onBack: () -> Void
@@ -12,15 +14,30 @@ struct WalkAroundStepView: View {
 
     @State private var index = 0
     @State private var flash = false
+    @State private var camera = CameraController()
+    /// True from the shutter press until the photo is saved.
+    @State private var saving = false
+    @State private var saveFailed = false
+    /// The capture in flight, cancelled if the step goes away first.
+    @State private var captureTask: Task<Void, Never>?
+    /// Counts shots taken, for the haptic.
+    @State private var shutterCount = 0
+    @Environment(\.openURL) private var openURL
     private let shots = WalkAroundShot.all
 
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
-                StepHeader(step: 6, onCamera: true, onBack: onBack, onClose: onClose)
-                Spacer(minLength: 16)
-                guide
-                Spacer(minLength: 16)
+                VStack(spacing: 0) {
+                    StepHeader(step: 6, onCamera: true, onBack: onBack, onClose: onClose)
+                    Spacer(minLength: 16)
+                    guide
+                    Spacer(minLength: 16)
+                }
+                .background {
+                    // Reaches under the sheet's rounded corners.
+                    viewfinder.padding(.bottom, -Theme.sheetRadius).ignoresSafeArea(edges: .top)
+                }
                 sheet
             }
             if flash {
@@ -29,7 +46,26 @@ struct WalkAroundStepView: View {
         }
         .background(Theme.camera.ignoresSafeArea())
         .onAppear { index = min(check.photosTaken, shots.count - 1) }
-        .sensoryFeedback(.impact(weight: .light), trigger: check.photosTaken)
+        .task { await camera.start() }
+        .onDisappear {
+            captureTask?.cancel()
+            camera.stop()
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: shutterCount)
+    }
+
+    /// The live camera, with a shade at the top so the white header stays readable.
+    @ViewBuilder
+    private var viewfinder: some View {
+        if let session = camera.session {
+            CameraPreview(session: session)
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 140)
+                }
+                .transition(.opacity)
+                .accessibilityHidden(true)
+        }
     }
 
     private var shot: WalkAroundShot { shots[index] }
@@ -48,6 +84,7 @@ struct WalkAroundStepView: View {
                         .frame(width: 300, height: 190)
                 }
             }
+            .shadow(color: .black.opacity(0.35), radius: 3)
             .id(index)
             .transition(.opacity)
 
@@ -72,6 +109,7 @@ struct WalkAroundStepView: View {
                     .foregroundStyle(Theme.textSecondary)
             }
             Text(shot.tip).font(.subheadline).foregroundStyle(Theme.textSecondary).padding(.top, 6)
+            cameraNote
 
             HStack(spacing: 6) {
                 ForEach(shots.indices, id: \.self) { thumb($0) }
@@ -81,19 +119,22 @@ struct WalkAroundStepView: View {
 
             ZStack {
                 HStack {
-                    Button("Skip") { advance(tookPhoto: false) }
+                    Button("Skip") { advance(counted: false) }
+                        .disabled(saving)
                         .font(.body)
                         .foregroundStyle(Theme.textSecondary)
                         .frame(minWidth: 44, minHeight: 44)
                     Spacer()
                 }
-                Button { advance(tookPhoto: true) } label: {
+                Button(action: takePhoto) {
                     ZStack {
                         Circle().strokeBorder(Theme.textPrimary, lineWidth: 4).frame(width: 76, height: 76)
                         Circle().fill(Theme.accentFill).frame(width: 58, height: 58)
                     }
                 }
                 .buttonStyle(PressableStyle())
+                .disabled(!shutterReady)
+                .opacity(shutterReady ? 1 : 0.5)
                 .accessibilityLabel("Take photo")
             }
             .padding(.top, 18)
@@ -124,15 +165,99 @@ struct WalkAroundStepView: View {
         }
     }
 
-    private func advance(tookPhoto: Bool) {
-        if tookPhoto {
-            check.photosTaken += 1
-            withAnimation(.easeOut(duration: 0.06)) { flash = true }
-            Task {
-                try? await Task.sleep(for: .milliseconds(110))
-                withAnimation(.easeIn(duration: 0.2)) { flash = false }
+    /// One line under the tip when the shutter can't take a real photo, or the last one failed.
+    @ViewBuilder
+    private var cameraNote: some View {
+        if saveFailed {
+            note("Couldn't save that photo. Try again.")
+        } else {
+            switch camera.availability {
+            case .starting, .live:
+                EmptyView()
+            case .simulator:
+                note("No camera in the Simulator. Each shot saves a placeholder.")
+            case .unavailable:
+                note("Camera not available. Shots count without a photo.")
+            case .denied:
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    note("Camera access is off. Shots count without a photo.")
+                    Button("Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accentText)
+                }
             }
         }
+    }
+
+    private func note(_ text: String) -> some View {
+        Label(text, systemImage: "info.circle")
+            .font(.subheadline)
+            .foregroundStyle(Theme.textSecondary)
+            .padding(.top, 10)
+    }
+
+    /// Waits for the camera to start so a quick tap doesn't lose a photo.
+    private var shutterReady: Bool {
+        !saving && camera.availability != .starting
+    }
+
+    /// Captures, saves the photo for this shot, then moves on. Nothing full size stays in memory:
+    /// the camera hands over a photo already scaled down, and it's saved before the next shot.
+    private func takePhoto() {
+        guard shutterReady else { return }
+        flashScreen()
+        let position = index
+        let checkID = check.id
+        let availability = camera.availability
+        guard availability == .live || availability == .simulator else {
+            // No camera or no access: count the shot so the flow still demos.
+            shutterCount += 1
+            advance(counted: true)
+            return
+        }
+        saving = true
+        saveFailed = false
+        captureTask = Task {
+            do {
+                let image = availability == .live
+                    ? try await camera.capturePhoto()
+                    : CameraController.placeholderPhoto(for: shots[position], index: position)
+                // Left the step while the photo was being taken: keep nothing, move nowhere.
+                try Task.checkCancellation()
+                // A shot taken again replaces its photo and isn't counted twice.
+                let isNew = !PhotoStore.hasPhoto(checkID: checkID, index: position)
+                try await Task.detached(priority: .userInitiated) {
+                    try PhotoStore.save(image, checkID: checkID, index: position)
+                }.value
+                saving = false
+                shutterCount += 1
+                advance(counted: isNew)
+            } catch is CancellationError {
+                saving = false
+            } catch {
+                saving = false
+                saveFailed = true
+            }
+        }
+    }
+
+    private func flashScreen() {
+        withAnimation(.easeOut(duration: 0.06)) { flash = true }
+        Task {
+            try? await Task.sleep(for: .milliseconds(110))
+            withAnimation(.easeIn(duration: 0.2)) { flash = false }
+        }
+    }
+
+    /// Moves to the next shot, or on to checking after the last one. `counted` adds one to the
+    /// check's photo count; Skip passes false and saves nothing.
+    private func advance(counted: Bool) {
+        if counted {
+            check.photosTaken += 1
+        }
+        saveFailed = false
         if index + 1 >= shots.count {
             onNext()
         } else {

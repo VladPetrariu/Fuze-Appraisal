@@ -36,11 +36,18 @@ struct BackendAppraisalService: AppraisalService {
 
     /// POST /v1/appraisal starts a job; GET /v1/appraisal/{jobId} every 1.5 s until it's done,
     /// giving up after 90 s in all.
-    func appraise(_ check: CarCheck) async throws -> Report {
+    ///
+    /// Each photo taken goes as the file `photo<i>` (`photo<i>.jpg`, `image/jpeg`), where `i` is
+    /// the shot's place in `WalkAroundShot.all`. A skipped shot sends no part. The photos are the
+    /// JPEGs `PhotoStore` saved: at most 1600 px on the long edge at quality 0.7, so all eight
+    /// together stay well under the server's 5 MB limit.
+    func appraise(_ check: CarCheck, photos: [Data]) async throws -> Report {
         let deadline = ContinuousClock.now + Self.appraisalLimit
         var form = MultipartForm()
         form.add(name: "check", contentType: "application/json", data: try encoder.encode(check))
-        // #11 adds the walk-around photos here, as photo0 to photo7.
+        for (index, photo) in photos.prefix(WalkAroundShot.all.count).enumerated() where !photo.isEmpty {
+            form.add(name: "photo\(index)", filename: "photo\(index).jpg", contentType: "image/jpeg", data: photo)
+        }
         var request = try makeRequest("POST", "v1/appraisal")
         form.attach(to: &request)
         let job = try decode(JobCreated.self, from: try await send(request))
