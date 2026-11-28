@@ -1,0 +1,166 @@
+import SwiftUI
+
+/// The end of a check: what to offer, the fair range, what was checked, and a PDF.
+struct ReportView: View {
+    let check: CarCheck
+    let onDone: () -> Void
+
+    @State private var pdfURL: URL?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button("Done", action: onDone)
+                    .font(.headline)
+                    .foregroundStyle(Theme.accentText)
+                    .padding(.horizontal, 16)
+                    .frame(height: 44)
+                Spacer()
+                ShareLink(item: summary) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 18, weight: .medium))
+                        .frame(width: 44, height: 44)
+                }
+                .foregroundStyle(Theme.accentText)
+                .accessibilityLabel("Share a summary")
+                .padding(.trailing, 4)
+            }
+            ScrollView {
+                if let report = check.report, let precheck = check.precheck, let asking = check.listing.askingPrice {
+                    content(report: report, precheck: precheck, asking: asking)
+                }
+            }
+        }
+        .background(Theme.background.ignoresSafeArea())
+        .pinnedAction {
+            if let pdfURL {
+                ShareLink(item: pdfURL) {
+                    PrimaryButtonLabel(title: "Export PDF", systemImage: "doc.text")
+                }
+                .buttonStyle(PressableStyle())
+            } else {
+                PrimaryButtonLabel(title: "Preparing the PDF", isBusy: true)
+            }
+        }
+        .task { pdfURL = ReportPDF.render(check) }
+    }
+
+    private func content(report: Report, precheck: Precheck, asking: Int) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 14) {
+                CarThumbnail(size: 60)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(check.listing.title)
+                        .font(Theme.serif(24, relativeTo: .title2))
+                        .foregroundStyle(Theme.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(metaLine).font(.subheadline).foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .padding(.top, 8)
+
+            if let flag = report.redFlag {
+                Chip(text: "Red flag", symbol: "exclamationmark.triangle", tone: .bad).padding(.top, 20)
+                Text("Hold your offer")
+                    .font(Theme.serif(44, relativeTo: .largeTitle))
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.top, 6)
+                Text("Ask the seller about the difference first.")
+                    .font(.body)
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.top, 4)
+                RedFlagBox(flag: flag).padding(.top, 16)
+            } else if let offer = report.offer {
+                Text("Offer").font(.subheadline).foregroundStyle(Theme.textSecondary).padding(.top, 24)
+                Text(Format.dollars(offer))
+                    .font(Theme.serif(76, relativeTo: .largeTitle))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                HStack(spacing: 10) {
+                    Text("Asking \(Format.dollars(asking))")
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.textSecondary)
+                    VerdictChip(verdict: precheck.verdict(for: asking))
+                }
+                .padding(.top, 6)
+            }
+
+            PriceBar(range: precheck.range, asking: asking, offer: report.offer, labelsMarkers: true).padding(.top, 18)
+            SectionDivider().padding(.top, 24)
+
+            if let flag = report.redFlag {
+                SectionTitle(text: "Checks")
+                checkRows(report.checks)
+                SectionTitle(text: "Private sale price")
+                ValueRow(label: "At \(Format.km(check.listing.kilometres ?? 0))", note: "(the ad)", value: Format.range(report.privateLow, report.privateHigh))
+                ValueRow(label: "At \(Format.km(flag.photoKilometres))", note: "(the photo)", value: Format.range(flag.repricedLow, flag.repricedHigh), showsDivider: false)
+            } else {
+                SectionTitle(text: "Price and condition")
+                ValueRow(label: "Private sale", value: Format.range(report.privateLow, report.privateHigh))
+                ValueRow(label: "Trade-in", value: Format.range(report.tradeInLow, report.tradeInHigh))
+                ValueRow(label: "Condition", value: report.condition, valueNote: "from your photos", showsDivider: false)
+                SectionTitle(text: "Checks")
+                checkRows(report.checks)
+                SectionTitle(text: "Same money, other cars")
+                ForEach(Array(report.similarCars.enumerated()), id: \.offset) { index, car in
+                    Text(car)
+                        .font(.body)
+                        .foregroundStyle(Theme.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 14)
+                    if index < report.similarCars.count - 1 { RowDivider() }
+                }
+            }
+
+            Text("Prices from past sales. Complaints and recalls from NHTSA and Transport Canada. An estimate, not a mechanical inspection.")
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+                .padding(.top, 20)
+        }
+        .padding(.horizontal, Theme.margin)
+        .padding(.bottom, 24)
+    }
+
+    private func checkRows(_ items: [CheckItem]) -> some View {
+        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+            CheckRow(item: item, showsDivider: index < items.count - 1)
+        }
+    }
+
+    private var metaLine: String {
+        [check.listing.kilometres.map(Format.km), check.listing.location.isEmpty ? nil : check.listing.location]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+    }
+
+    private var summary: String {
+        let title = check.listing.title
+        guard let report = check.report else { return title }
+        if let flag = report.redFlag { return "\(title): red flag. \(flag.detail) Checked with Hindsight." }
+        let asking = check.listing.askingPrice.map(Format.dollars) ?? "?"
+        let offer = report.offer.map(Format.dollars) ?? "?"
+        return "\(title): offer \(offer), asking \(asking). Checked with Hindsight."
+    }
+}
+
+private struct RedFlagBox: View {
+    let flag: RedFlag
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(flag.title).font(.headline).foregroundStyle(Theme.badText)
+            Text(flag.detail).font(.subheadline).monospacedDigit().foregroundStyle(Theme.textPrimary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(Theme.badBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.badBorder)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
