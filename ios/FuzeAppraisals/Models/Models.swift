@@ -116,9 +116,11 @@ struct CheckItem: Codable, Equatable, Identifiable {
 struct RedFlag: Codable, Equatable {
     var title: String
     var detail: String
-    var photoKilometres: Int
-    var repricedLow: Int
-    var repricedHigh: Int
+    /// The odometer photo's reading and the private-sale range repriced at it. Nil when the red
+    /// flag has no photo reading, such as a VIN that doesn't match the ad.
+    var photoKilometres: Int?
+    var repricedLow: Int?
+    var repricedHigh: Int?
 }
 
 /// One thing to check in person, and why it's on the list.
