@@ -40,6 +40,10 @@ ANSWER_COLUMNS = {
     "location": "location",
 }
 
+# Answers that mean "not in the ad". The reader sends an empty value for those, so they count as
+# blank. (#32's sheet writes "null" for a missing trim and "Undefined" for a missing location.)
+BLANK_ANSWERS = {"null", "none", "undefined", "n/a", "na", "not stated", "-"}
+
 # Kilometres count as right within 1%, to allow for miles converted to km.
 KM_TOLERANCE = 0.01
 
@@ -114,6 +118,9 @@ def read_answers(path: Path) -> list[dict[str, str]]:
                 continue
             # Extra columns, such as #32's `notes`, are ignored.
             answer = {ours: row.get(theirs, "") for theirs, ours in ANSWER_COLUMNS.items()}
+            for f in FIELDS:
+                if answer[f].lower() in BLANK_ANSWERS:
+                    answer[f] = ""
             # A row with a file name but no answers yet (#32 still being filled in) isn't scored.
             if not any(answer[f] for f in FIELDS):
                 unanswered.append(answer["file"])
