@@ -232,7 +232,8 @@ def test_missing_screenshot_is_invalid_input(client):
 def test_bad_check_is_invalid_input(client):
     error = assert_error(client.post("/v1/appraisal", data={"check": "{}"}), 422, "invalid_input")
     assert error["message"].startswith("check.")
-    assert_error(client.post("/v1/appraisal", data={"check": "not json"}), 422, "invalid_input")
+    error = assert_error(client.post("/v1/appraisal", data={"check": "not json"}), 422, "invalid_input")
+    assert error["message"] == "check isn't valid JSON."
     assert_error(client.post("/v1/appraisal", data={}), 422, "invalid_input")
 
 

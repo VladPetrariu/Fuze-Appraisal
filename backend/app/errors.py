@@ -60,7 +60,7 @@ def describe_validation_errors(errors: Sequence[Any], prefix: str = "") -> str:
         return "The request isn't valid."
     first = errors[0]
     if first.get("type") == "json_invalid":
-        return "The request body isn't valid JSON."
+        return f"{prefix} isn't valid JSON." if prefix else "The request body isn't valid JSON."
     parts = [str(part) for part in first.get("loc", ()) if part not in _LOCATIONS]
     field = ".".join(([prefix] if prefix else []) + parts) or prefix or "request"
     return f"{field}: {first.get('msg', 'is not valid')}"
