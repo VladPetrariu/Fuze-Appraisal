@@ -6,12 +6,15 @@ struct CheckFlowView: View {
     @Environment(CheckStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @AppStorage("demoRedFlag") private var demoRedFlag = false
+    @AppStorage("serviceMode") private var serviceMode: ServiceMode = .sample
+    @AppStorage("serverURL") private var serverURL = ""
 
     @State private var check: CarCheck
     @State private var step: CheckStep
     @State private var movingForward = true
     @State private var isWorking = false
     @State private var isLeaving = false
+    @State private var precheckError: AppraisalError?
     private let onFinish: (String?) -> Void
 
     init(check: CarCheck, onFinish: @escaping (String?) -> Void) {
@@ -21,7 +24,12 @@ struct CheckFlowView: View {
         self.onFinish = onFinish
     }
 
-    private var service: any AppraisalService { MockAppraisalService(simulateRedFlag: demoRedFlag) }
+    private var service: any AppraisalService {
+        switch serviceMode {
+        case .sample: return MockAppraisalService(simulateRedFlag: demoRedFlag)
+        case .live: return BackendAppraisalService(address: serverURL)
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -33,6 +41,7 @@ struct CheckFlowView: View {
         // The camera steps hide the status bar. It's controlled here, not in those steps, so it
         // comes back before the flow closes (a dismissed cover otherwise leaves it hidden).
         .statusBarHidden(!isLeaving && (step == .vin || step == .walkAround))
+        .failureAlert("Couldn't check the price", error: $precheckError)
     }
 
     @ViewBuilder
@@ -75,12 +84,18 @@ struct CheckFlowView: View {
         go(previous)
     }
 
+    /// Prices the listing, then shows the Price step. On a failure the Details step stays put.
     private func confirmDetails() {
         isWorking = true
         Task {
-            check.precheck = try? await service.precheck(for: check.listing)
-            isWorking = false
-            go(.price)
+            do {
+                check.precheck = try await service.precheck(for: check.listing)
+                isWorking = false
+                go(.price)
+            } catch {
+                isWorking = false
+                if !(error is CancellationError) { precheckError = AppraisalError(error) }
+            }
         }
     }
 

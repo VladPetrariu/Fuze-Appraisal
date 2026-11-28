@@ -1,9 +1,9 @@
 """The Fuze Appraisals API: error handlers and routes.
 
 Every /v1 route depends on current_user and declares a response_model, so FastAPI checks each
-answer against the schemas the app decodes. /v1/precheck prices the car and says what to check
-(#7). The other routes answer with sample data for now: #6 replaces /v1/listing/read, and #9
-replaces the two appraisal routes.
+answer against the schemas the app decodes. /v1/listing/read reads the screenshot with Claude
+(#6), and /v1/precheck prices the car and says what to check (#7). The two appraisal routes
+answer with sample data until #9 replaces them.
 """
 
 import asyncio
@@ -23,7 +23,8 @@ from . import sample_data
 from .auth import current_user
 from .errors import ApiError, describe_validation_errors, error_response
 from .schemas import AppraisalJob, CarCheck, JobCreated, ListingDetails, Precheck
-from .services import advice, comps, pricing, safety
+from .services import advice, comps, listing, pricing, safety
+from .uploads import UploadSizeLimit, image_media_type
 
 logger = logging.getLogger("fuze")
 # uvicorn sets up only its own loggers. This shows the app's info lines too, such as how long a
@@ -35,6 +36,7 @@ if not logger.handlers:
     logger.setLevel(logging.INFO)
 
 app = FastAPI(title="Fuze Appraisals API", version="0.1.0")
+app.add_middleware(UploadSizeLimit)
 
 # The app gives up on a request after 30 s. Claude gets what's left of this after the NHTSA
 # lookup, and the precheck uses the fixed advice lines when too little is left.
@@ -82,9 +84,20 @@ v1 = APIRouter(prefix="/v1", dependencies=[Depends(current_user)])
 
 
 @v1.post("/listing/read", response_model=ListingDetails)
-async def read_listing(screenshot: Annotated[UploadFile, File()]) -> ListingDetails:
-    """Read the ad's fields from a screenshot. Sample answer until #6."""
-    return sample_data.focus_listing
+async def read_listing(screenshot: Annotated[list[UploadFile], File()]) -> ListingDetails:
+    """Read the ad's fields with Claude from one to three screenshots of the same ad, in order,
+    each sent as a `screenshot` part (JPEG or PNG, up to 5 MB each). A Marketplace ad usually
+    takes two. The images stay in memory for this request and are never stored or logged."""
+    if len(screenshot) > listing.MAX_SCREENSHOTS:
+        raise ApiError("invalid_input", listing.TOO_MANY_SCREENSHOTS)
+    screenshots = []
+    for part in screenshot:
+        data = await part.read(listing.MAX_IMAGE_BYTES + 1)
+        media_type = image_media_type(part.content_type, data)
+        if media_type is None or len(data) > listing.MAX_IMAGE_BYTES:
+            raise ApiError("invalid_input", listing.INVALID_SCREENSHOT)
+        screenshots.append(listing.Screenshot(data, media_type))
+    return await listing.read_listing(screenshots)
 
 
 @v1.post("/precheck", response_model=Precheck)

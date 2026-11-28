@@ -49,3 +49,6 @@ backend/.cache/
 # Logs / misc
 *.log
 coverage/
+
+# Datasets: never commit. Download with your own Kaggle token.
+/data/
