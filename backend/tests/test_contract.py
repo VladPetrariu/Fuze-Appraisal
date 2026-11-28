@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from app import sample_data, schemas
 from app.auth import current_user
 from app.main import app
+from app.services import listing
 from app.settings import Settings, get_settings
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -54,6 +55,16 @@ JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 16
 
 def load(name: str) -> dict:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+@pytest.fixture(autouse=True)
+def sample_listing_reader(monkeypatch):
+    """/v1/listing/read asks Claude (#6). These tests use the sample answer and stay offline."""
+
+    async def read(screenshots) -> schemas.ListingDetails:
+        return sample_data.focus_listing
+
+    monkeypatch.setattr(listing, "read_listing", read)
 
 
 def client_with(auth_disabled: bool) -> TestClient:

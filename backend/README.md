@@ -48,7 +48,7 @@ field for field (`app/schemas.py`).
 | Route | Takes | Answers with |
 |---|---|---|
 | `GET /health` | nothing, no sign-in | `{"ok": true}` |
-| `POST /v1/listing/read` | multipart field `screenshot` (a file) | `ListingDetails` (sample) |
+| `POST /v1/listing/read` | multipart field `screenshot`: one to three JPEG or PNG files of the same ad, in order, up to 5 MB each (a Marketplace ad usually takes two) | `ListingDetails`, read by Claude (needs `ANTHROPIC_API_KEY`) |
 | `POST /v1/precheck` | JSON `ListingDetails` | `Precheck` (sample) |
 | `POST /v1/appraisal` | multipart field `check` (a `CarCheck` JSON string, sent as a plain form field) and optional files `photo0` to `photo7` | `202` and `{"jobId": "<uuid>"}` |
 | `GET /v1/appraisal/{jobId}` | nothing | `{"status": "done", "report": <sample Report>, "error": null}` |
