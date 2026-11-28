@@ -6,6 +6,7 @@ struct HomeView: View {
     @Environment(Session.self) private var session
     @State private var activeCheck: CarCheck?
     @State private var pendingDelete: CarCheck?
+    @State private var confirmedDeleteID: UUID?
     @State private var showingDeleteError = false
     @State private var showingAccount = false
     @State private var toast: String?
@@ -65,12 +66,18 @@ struct HomeView: View {
             "Delete this check?", isPresented: deleteConfirmationPresented,
             titleVisibility: .visible, presenting: pendingDelete
         ) { check in
-            Button("Delete", role: .destructive) { delete(check) }
+            Button("Delete", role: .destructive) { confirmedDeleteID = check.id }
             Button("Cancel", role: .cancel) { pendingDelete = nil }
         } message: { check in
             let title = check.listing.title.trimmingCharacters(in: .whitespacesAndNewlines)
             let subject = title.isEmpty ? "this check" : "the \(title)"
             Text("The report and photos for \(subject) will be removed from this phone. This can't be undone.")
+        }
+        // Update the List separately from the confirmation dialog’s dismissal.
+        .task(id: confirmedDeleteID) {
+            guard let id = confirmedDeleteID else { return }
+            delete(id: id)
+            confirmedDeleteID = nil
         }
         .alert("Couldn't delete the check", isPresented: $showingDeleteError) {
             Button("OK", role: .cancel) {}
@@ -86,10 +93,9 @@ struct HomeView: View {
         )
     }
 
-    private func delete(_ check: CarCheck) {
-        pendingDelete = nil
+    private func delete(id: UUID) {
         do {
-            try withAnimation { try store.delete(id: check.id) }
+            try withAnimation { try store.delete(id: id) }
         } catch {
             showingDeleteError = true
         }
