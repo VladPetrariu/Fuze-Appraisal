@@ -29,7 +29,8 @@ from .safety import UNKNOWN_AREA, SafetyRecord
 logger = logging.getLogger("fuze.advice")
 
 MODEL = "claude-opus-5-5"
-# "low" or "medium" (the model's default). Measured on the 2014 Focus: see the PR for #7.
+# "low": on the 2014 Focus and 2016 Civic (six calls each), low and medium (the model's default)
+# both answered in about 2 s, with lines of the same quality.
 EFFORT = "low"
 # Thinking counts toward max_tokens. The answer itself is under 200 tokens.
 MAX_TOKENS = 16000
@@ -95,9 +96,13 @@ what the buyer should check on the test drive and what to ask the seller, aimed 
 owners complain about most, the most common first.
 
 - testDrive: two or three checks the buyer can do themselves on a test drive or while parked. \
-Each is one short instruction, optionally followed by a short question. Match this style: \
-"Pull away gently from a stop. Does it shudder or hesitate?", "Turn the wheel all the way each \
-way while parked. Any clicks or stiffness?", "Run the wipers and look for cracks in the windshield."
+Each is one short instruction, optionally followed by a short question, under fifteen words in \
+all. Match this style: "Pull away gently from a stop. Does it shudder or hesitate?", "Turn the \
+wheel all the way each way while parked. Any clicks or stiffness?", "Run the wipers and look for \
+cracks in the windshield."
+- Only checks that are safe on a public road: both hands stay on the wheel, no hard braking or \
+speeding in traffic. Don't repeat what the app already shows for every car: tires, rust, fluids \
+and warning lights.
 - questions: exactly three questions for the seller. The first asks about repairs to the area \
 owners complain about most, in everyday words, e.g. "Has the transmission or clutch been \
 repaired?". The second is exactly "{ACCIDENTS}" and the third is exactly "{SERVICE_RECORDS}"

@@ -105,10 +105,11 @@ Claude that contains a digit is dropped. If Claude times out (15 s), fails, refu
 fewer than two test-drive lines, the fixed lines from `MockData.swift` for the top complaint
 area are used, so the precheck never fails because of Claude. Claude's answers are kept in
 memory per make, base model and year. Each precheck logs how long pricing, comps, safety and
-Claude took:
+Claude took. This one is a first lookup of the Focus; with the safety record cached (see
+above), the same precheck takes about 2 s:
 
 ```text
-INFO:     fuze: Precheck 2014 Ford Focus in 11.73 s: pricing 2.77 s, comps 2.80 s, safety 11.52 s, claude 0.21 s
+INFO:     fuze: Precheck 2014 Ford Focus in 10.93 s: pricing 0.11 s, comps 0.11 s, safety 8.54 s, claude 2.39 s
 ```
 
 ```bash

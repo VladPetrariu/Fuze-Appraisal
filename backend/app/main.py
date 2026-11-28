@@ -119,7 +119,7 @@ async def precheck(listing: ListingDetails) -> Precheck:
     logger.info(
         "Precheck %s %s %s in %.2f s: %s",
         year, make, model, time.monotonic() - started,
-        ", ".join(f"{name} {seconds:.2f} s" for name, seconds in timings.items()),
+        ", ".join(f"{name} {timings[name]:.2f} s" for name in ("pricing", "comps", "safety", "claude")),
     )
     return Precheck(
         range=price_range,
