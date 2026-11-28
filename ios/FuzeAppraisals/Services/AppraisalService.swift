@@ -10,8 +10,9 @@ protocol AppraisalService {
     func readListing(screenshot: Data) async throws -> ListingDetails
     /// POST /v1/precheck
     func precheck(for listing: ListingDetails) async throws -> Precheck
-    /// POST /v1/appraisal
-    func appraise(_ check: CarCheck) async throws -> Report
+    /// POST /v1/appraisal. `photos` is `PhotoStore.allData(checkID:)`: one JPEG per walk-around
+    /// shot in `WalkAroundShot.all` order, empty `Data()` for a skipped shot.
+    func appraise(_ check: CarCheck, photos: [Data]) async throws -> Report
 }
 
 /// Canned answers with realistic waits, so the flow feels like the real thing.
@@ -29,7 +30,8 @@ struct MockAppraisalService: AppraisalService {
         return MockData.precheck(for: listing)
     }
 
-    func appraise(_ check: CarCheck) async throws -> Report {
+    /// Ignores the photos: the sample report is the same either way.
+    func appraise(_ check: CarCheck, photos: [Data]) async throws -> Report {
         try await Task.sleep(for: .seconds(3.6))
         return simulateRedFlag ? MockData.reportWithRedFlag(for: check) : MockData.report(for: check)
     }
