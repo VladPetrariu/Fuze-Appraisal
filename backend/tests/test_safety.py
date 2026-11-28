@@ -209,6 +209,12 @@ def test_listed_names_that_contain_the_model():
         "COOPER COUNTRYMAN", "COOPER S COUNTRYMAN", "COOPER S COUNTRYMAN ALL4"]
     assert safety.listed_matches("Clubman", MINI_2015_MODELS) == []  # exact name: already tried
     assert safety.listed_matches("Man", MINI_2015_MODELS) == []  # whole words only
+    # The ad's model carries the trim, in another order than NHTSA's name.
+    assert safety.listed_matches("Countryman S ALL4", MINI_2015_MODELS)[0] == "COOPER S COUNTRYMAN ALL4"
+    # Trim words NHTSA never uses: fall back to the first word.
+    assert safety.listed_matches("Countryman Sport Pkg", MINI_2015_MODELS) == safety.listed_matches(
+        "Countryman", MINI_2015_MODELS
+    )
 
 
 def test_a_model_nhtsa_files_under_a_longer_name_is_found(monkeypatch):
