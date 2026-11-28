@@ -1,11 +1,15 @@
 """The Fuze Appraisals API: error handlers and routes.
 
 Every /v1 route depends on current_user and declares a response_model, so FastAPI checks each
-answer against the schemas the app decodes. The routes answer with the sample data for now:
-#6 replaces /v1/listing/read, #7 replaces /v1/precheck, and #9 replaces the two appraisal routes.
+answer against the schemas the app decodes. /v1/precheck prices the car and says what to check
+(#7). The other routes answer with sample data for now: #6 replaces /v1/listing/read, and #9
+replaces the two appraisal routes.
 """
 
+import asyncio
 import logging
+import time
+from collections.abc import Awaitable
 from typing import Annotated
 from uuid import UUID, uuid4
 
@@ -19,10 +23,22 @@ from . import sample_data
 from .auth import current_user
 from .errors import ApiError, describe_validation_errors, error_response
 from .schemas import AppraisalJob, CarCheck, JobCreated, ListingDetails, Precheck
+from .services import advice, comps, pricing, safety
 
 logger = logging.getLogger("fuze")
+# uvicorn sets up only its own loggers. This shows the app's info lines too, such as how long a
+# listing read took. They never hold request bodies.
+if not logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s: %(message)s"))
+    logger.addHandler(_handler)
+    logger.setLevel(logging.INFO)
 
 app = FastAPI(title="Fuze Appraisals API", version="0.1.0")
+
+# The app gives up on a request after 30 s. Claude gets what's left of this after the NHTSA
+# lookup, and the precheck uses the fixed advice lines when too little is left.
+PRECHECK_SECONDS = 25.0
 
 
 # Errors. No route may answer with FastAPI's default {"detail": ...} shape.
@@ -72,9 +88,49 @@ async def read_listing(screenshot: Annotated[UploadFile, File()]) -> ListingDeta
 
 
 @v1.post("/precheck", response_model=Precheck)
-def precheck(listing: ListingDetails) -> Precheck:
-    """The price range and what to check for this listing. Sample answer until #7."""
-    return sample_data.focus_precheck
+async def precheck(listing: ListingDetails) -> Precheck:
+    """The price range, past ads, owner complaints, recalls and what to check for this listing.
+
+    Pricing, comps and the safety lookup run at the same time; Claude's advice starts as soon
+    as the safety record is in. No verdict: the app works it out from the range.
+    """
+    # year, make, model and kilometres are required; this names every one that's missing.
+    year, make, model, _ = pricing.listing_inputs(listing)
+    timings: dict[str, float] = {}
+
+    async def timed[T](name: str, work: Awaitable[T]) -> T:
+        began = time.monotonic()
+        try:
+            return await work
+        finally:
+            timings[name] = time.monotonic() - began
+
+    async def safety_and_advice() -> tuple[safety.SafetyRecord, tuple[list[str], list[str]]]:
+        record = await timed("safety", safety.safety_record(make, model, year))
+        left = PRECHECK_SECONDS - (time.monotonic() - started)
+        return record, await timed("claude", advice.precheck_advice(listing, record, timeout=left))
+
+    started = time.monotonic()
+    price_range, (count, past_ads), (record, (test_drive, questions)) = await asyncio.gather(
+        timed("pricing", asyncio.to_thread(pricing.predict_range, listing)),
+        timed("comps", asyncio.to_thread(comps.find_comps, listing)),
+        safety_and_advice(),
+    )
+    logger.info(
+        "Precheck %s %s %s in %.2f s: %s",
+        year, make, model, time.monotonic() - started,
+        ", ".join(f"{name} {seconds:.2f} s" for name, seconds in timings.items()),
+    )
+    return Precheck(
+        range=price_range,
+        comparableCount=count,
+        pastAds=past_ads,
+        complaints=record.complaints,  # None = no complaint records found
+        recalls=record.nhtsa_recalls,
+        testDrive=test_drive,
+        questions=questions,
+        standardChecks=advice.STANDARD_CHECKS,
+    )
 
 
 @v1.post("/appraisal", response_model=JobCreated, status_code=202)
