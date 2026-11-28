@@ -308,6 +308,11 @@ async def close_client() -> None:
     _client = None
 
 
+def _redacted(url: str) -> str:
+    """The URL for a log line, with a VIN's serial number (its last six characters) masked."""
+    return VIN_PATTERN.sub(lambda found: found.group(0)[:11] + "******", url)
+
+
 async def _get(url: str) -> httpx.Response:
     """GET, retried once after a network error, a timeout, a 429 or a 5xx."""
     problem = ""
@@ -321,9 +326,9 @@ async def _get(url: str) -> httpx.Response:
                 return response
             problem = f"HTTP {response.status_code}"
         if attempt == 1:
-            log.info("Retrying %s after %s", url, problem)
+            log.info("Retrying %s after %s", _redacted(url), problem)
             await asyncio.sleep(RETRY_PAUSE_SECONDS)
-    raise _Unreachable(f"{url}: {problem}")
+    raise _Unreachable(f"{_redacted(url)}: {problem}")
 
 
 async def _get_json(url: str, *, allow_400: bool = False) -> Any:
@@ -331,11 +336,11 @@ async def _get_json(url: str, *, allow_400: bool = False) -> Any:
     it doesn't know, so `allow_400` reads that body too."""
     response = await _get(url)
     if response.status_code != 200 and not (allow_400 and response.status_code == 400):
-        raise _Unreachable(f"{url}: HTTP {response.status_code}")
+        raise _Unreachable(f"{_redacted(url)}: HTTP {response.status_code}")
     try:
         return response.json()
     except ValueError as exc:
-        raise _Unreachable(f"{url}: answer isn't JSON") from exc
+        raise _Unreachable(f"{_redacted(url)}: answer isn't JSON") from exc
 
 
 def _vehicle_url(template: str, make: str, model: str, year: int) -> str:
@@ -506,12 +511,14 @@ def _cached_model[M: BaseModel](cached: _Cached | None, model: type[M]) -> M | N
 # --- The two functions the rest of the backend calls ---------------------------------------
 
 
-async def decode_vin(vin: str, *, refresh: bool = False) -> VinDecode | None:
+async def decode_vin(vin: str, *, refresh: bool = False, save: bool = True) -> VinDecode | None:
     """What NHTSA vPIC says this VIN is, from the cache when it's there.
 
     None when the VIN isn't 17 valid characters, or when vPIC can't be reached and the VIN
     isn't cached. A VIN that vPIC can't fully decode still comes back, with its error_code and
     error_text (e.g. "1" when the check digit doesn't add up). `refresh` skips a fresh cache.
+    `save=False` keeps a new decode in memory only: the appraisal (#9) uses it so a buyer's VIN
+    is never written to disk. A VIN cached on disk beforehand (the prewarm script) is still read.
     """
     vin = "".join(vin.split()).upper()
     if not VIN_PATTERN.fullmatch(vin):
@@ -530,7 +537,10 @@ async def decode_vin(vin: str, *, refresh: bool = False) -> VinDecode | None:
     except _Unreachable as exc:
         log.warning("vPIC can't be reached (%s)%s", exc, "; using the cached decode" if known else "")
         return known
-    _write_cache("vin", vin, decode.model_dump(mode="json"))
+    if save:
+        _write_cache("vin", vin, decode.model_dump(mode="json"))
+    else:
+        _memory[f"vin/{vin}"] = _Cached(datetime.now(UTC), decode.model_dump(mode="json"))
     return decode
 
 
