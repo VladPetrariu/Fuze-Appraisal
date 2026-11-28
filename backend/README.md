@@ -49,7 +49,7 @@ field for field (`app/schemas.py`).
 |---|---|---|
 | `GET /health` | nothing, no sign-in | `{"ok": true}` |
 | `POST /v1/listing/read` | multipart field `screenshot`: one to three JPEG or PNG files of the same ad, in order, up to 5 MB each (a Marketplace ad usually takes two) | `ListingDetails`, read by Claude (needs `ANTHROPIC_API_KEY`) |
-| `POST /v1/precheck` | JSON `ListingDetails` | `Precheck` (sample) |
+| `POST /v1/precheck` | JSON `ListingDetails` (year, make, model and kilometres required) | `Precheck` (#7) |
 | `POST /v1/appraisal` | multipart field `check` (a `CarCheck` JSON string, sent as a plain form field) and optional files `photo0` to `photo7` | `202` and `{"jobId": "<uuid>"}` |
 | `GET /v1/appraisal/{jobId}` | nothing | `{"status": "done", "report": <sample Report>, "error": null}` |
 
@@ -93,6 +93,28 @@ Check one car or VIN from the command line:
 ```bash
 python -m app.services.safety ford focus 2014
 python -m app.services.safety --vin 1FADP3F26EL999999
+```
+
+## Precheck (#7)
+
+`POST /v1/precheck` fills the app's Price and What to check steps. The price model (#5) gives the
+range and the past ads, and #4 gives the complaints and recalls. These lookups run at the same
+time. The test-drive checks and the questions for the seller come from one `claude-opus-5-5`
+call in `app/services/advice.py`, aimed at the areas owners complain about most. Any line from
+Claude that contains a digit is dropped. If Claude times out (15 s), fails, refuses or leaves
+fewer than two test-drive lines, the fixed lines from `MockData.swift` for the top complaint
+area are used, so the precheck never fails because of Claude. Claude's answers are kept in
+memory per make, base model and year. Each precheck logs how long pricing, comps, safety and
+Claude took. This one is a first lookup of the Focus; with the safety record cached (see
+above), the same precheck takes about 2 s:
+
+```text
+INFO:     fuze: Precheck 2014 Ford Focus in 10.93 s: pricing 0.11 s, comps 0.11 s, safety 8.54 s, claude 2.39 s
+```
+
+```bash
+curl -s -X POST localhost:8000/v1/precheck -H 'Content-Type: application/json' \
+  -d '{"year":2014,"make":"Ford","model":"Focus","trim":"SE","kilometres":128000,"askingPrice":8400,"seller":"Private","location":"Kelowna, BC"}'
 ```
 
 ## Layout
