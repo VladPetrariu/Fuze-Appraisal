@@ -111,6 +111,73 @@ python -m app.services.safety --vin 1FADP3F26EL999999
 | `app/scripts/` | One-off commands, such as `prewarm.py` (#4) |
 | `.cache/` | Cached safety records and VIN decodes (#4); git-ignored, safe to delete |
 
+## Price model (#5)
+
+Every price comes from five LightGBM quantile boosters in `models/`: P10, P25, P50, P75 and P90
+of `log(price_cad)`, trained on private sellers' ads in the clean Craigslist table from #24
+(2026 CAD). Claude never sets a price.
+
+| File | What it does |
+|---|---|
+| `app/services/features.py` | Builds the model input; training, the accuracy script (#25) and the server all use it. Imports nothing from `app.*`. |
+| `app/services/pricing.py` | `predict_range(listing) -> PriceRange`, rising and rounded to $100 |
+| `app/services/comps.py` | `find_comps(listing) -> (comparableCount, pastAds)`; `load_comps()` is the table #28 reads |
+| `models/price_p10.txt` ... `price_p90.txt` | The boosters |
+| `models/price_meta.json` | Training date, row counts, the holdout cutoff date (#25 checks it), features, category lists, the CPI and FX factors and the holdout numbers |
+| `models/comps.parquet` | Every private seller's clean listing (no reposts), for comparable sales |
+
+Quick check, from `backend/`:
+
+```bash
+python -m app.services.pricing 2014 Ford Focus 128000
+```
+
+It prints the `PriceRange`, the number of comparable sales and up to five past ads.
+`tests/test_pricing.py` covers the missing-field errors, the range's shape and the comps.
+
+### Retrain
+
+From the repo root, with `data/clean/listings.parquet` and `data/clean/listings_meta.json` from
+#24 in place (the Python teammate shares them; `data/` is never committed):
+
+```bash
+pip install -r ml/requirements.txt
+python -m ml.train.train_price_model
+```
+
+It takes about a minute. It keeps private sellers' ads only (`seller_type == "owner"`: dealers
+ask retail), trains only on rows where `is_test` is false (#25 scores the rest), drops reposts,
+uses the newest 10% of the training rows to pick the number of rounds, refits on all training
+rows, prints the holdout's median % error and P10-to-P90 share, and rewrites the seven files in
+`models/`. Commit them together; the server checks at startup that `price_meta.json` lists the
+features `features.py` builds.
+
+### How it prices
+
+- **Inputs:** make, model, year and kilometres, all the app knows before the VIN step. Make and
+  model go through `normalize_make` and `model_key` from `ml/pipeline/normalize.py` before any
+  lookup, so `"Ford" "F-150 XLT"` and the table's `ford` `f150` match.
+- **Age, not model year.** The model learns prices by age when the ad went up (posted year minus
+  model year) and serves with 2026 minus model year, so a car is priced like same-model cars of
+  the same age, in 2026 dollars, whenever the ads were posted. Given the model year as well, it
+  could price a car at the age it had when the ads went up.
+- **Rare and unseen cars:** a make or base model with fewer than 30 training rows, or one the
+  table has never seen, is priced as `other`. Its comp count is small, so the app shows its
+  thin-data note.
+- **Comparable sales:** private sellers' ads for the same make and base model, kilometres within
+  25,000, and an age when posted within 2 years of the listing's age now, the same rows the model
+  prices from. For ads posted in 2026 that's the same as a model year within 2; `MATCH_ON` in
+  `comps.py` switches to plain model years.
+
+### `ml/` and `models/` on the host
+
+`features.py` imports `ml.pipeline.normalize` from the repo root. Run from `backend/` without
+`PYTHONPATH=..`, it adds the repo root to `sys.path` itself, so the host needs the whole repo
+checked out, not just `backend/` (a "root directory: backend" setting is fine if the host still
+clones everything). `models/comps.parquet` is committed: it's under 1 MB, far below the 50 MB limit. If
+a rebuild ever goes over 50 MB, add it to `.gitignore` and copy it into `backend/models/` on the
+host after each deploy.
+
 ## Deploy
 
 The backend runs on [Render](https://render.com) as a free web service built from `main`. With
