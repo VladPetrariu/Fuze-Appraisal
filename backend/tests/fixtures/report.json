@@ -1,0 +1,71 @@
+{
+  "offer": 7600,
+  "privateLow": 7600,
+  "privateHigh": 8700,
+  "tradeInLow": 5900,
+  "tradeInHigh": 6700,
+  "condition": "Good",
+  "checks": [
+    {
+      "id": "5a3e0000-0000-4000-8000-000000000065",
+      "state": "passed",
+      "title": "VIN matches the ad",
+      "detail": "Check digit is valid"
+    },
+    {
+      "id": "5a3e0000-0000-4000-8000-000000000066",
+      "state": "passed",
+      "title": "Odometer matches the ad",
+      "detail": "Photo reads 128,140 km"
+    },
+    {
+      "id": "5a3e0000-0000-4000-8000-000000000067",
+      "state": "warning",
+      "title": "12 recalls on this model",
+      "detail": "Ask for proof the work was done"
+    }
+  ],
+  "similarCars": [
+    "2013 Mazda3 GS",
+    "2013 Hyundai Elantra GL",
+    "2012 Honda Civic LX"
+  ],
+  "redFlag": null,
+  "inspectionGuide": [
+    {
+      "id": "5a3e0000-0000-4000-8000-0000000000c9",
+      "source": "photos",
+      "title": "Look closely at the front left tire",
+      "detail": "Your photo shows wear on the inside edge. Check the other three, and ask when the alignment was last done.",
+      "reason": "From your walk-around photos."
+    },
+    {
+      "id": "5a3e0000-0000-4000-8000-0000000000ca",
+      "source": "model",
+      "title": "Test the transmission",
+      "detail": "Pull away gently from a stop several times, then drive in stop-and-go traffic. Feel for shudder or hesitation.",
+      "reason": "1,597 of 2,661 owner complaints about the 2014 Focus are about the powertrain."
+    },
+    {
+      "id": "5a3e0000-0000-4000-8000-0000000000cb",
+      "source": "recall",
+      "title": "Ask for proof of the recall work",
+      "detail": "Ask for the dealer receipts, or look the VIN up on the maker's recall page.",
+      "reason": "12 recalls cover this model in NHTSA's records."
+    },
+    {
+      "id": "5a3e0000-0000-4000-8000-0000000000cc",
+      "source": "standard",
+      "title": "Start it from cold",
+      "detail": "Ask the seller not to warm it up before you arrive. Listen for rattles at start-up and watch the warning lights.",
+      "reason": "A standard check for any used car."
+    },
+    {
+      "id": "5a3e0000-0000-4000-8000-0000000000cd",
+      "source": "standard",
+      "title": "Look underneath and check the fluids",
+      "detail": "Look for drips where it was parked, and clean oil on the dipstick.",
+      "reason": "A standard check for any used car."
+    }
+  ]
+}
