@@ -12,7 +12,7 @@ struct RecordedAppraisalService: AppraisalService {
         return try load("precheck")
     }
 
-    func appraise(_ check: CarCheck) async throws -> Report {
+    func appraise(_ check: CarCheck, photos _: [Data]) async throws -> Report {
         try await Task.sleep(for: .seconds(2.5))
         return try load("report")
     }
