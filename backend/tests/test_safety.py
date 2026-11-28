@@ -37,6 +37,7 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(safety, "_memory", {})
     monkeypatch.setattr(safety, "_client", None)
     monkeypatch.setattr(safety, "RETRY_PAUSE_SECONDS", 0)
+    monkeypatch.setattr(safety, "_model_lists", {})
 
 
 def serve(monkeypatch, respond: Callable[[httpx.Request], httpx.Response]) -> list[httpx.Request]:
@@ -66,6 +67,8 @@ def focus_apis(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=fixture("recalls_ford_focus_2014.json"))
     if request.url.host == "data.tc.gc.ca":
         return httpx.Response(200, json=fixture("tc_recalls_ford_f-150_2015.json"))
+    if request.url.path.endswith("/products/vehicle/models"):
+        return httpx.Response(200, json={"count": 0, "results": []})
     raise AssertionError(f"unexpected call to {request.url}")
 
 
@@ -195,6 +198,51 @@ def test_the_first_spelling_with_records_is_used(monkeypatch):
     assert record.complaints is not None and record.complaints.total == 15
     assert record.nhtsa_recalls == 3
     assert record.tc_recalls == 4
+
+
+MINI_2015_MODELS = ["COOPER HARDTOP", "COOPER COUNTRYMAN", "COOPER S COUNTRYMAN",
+                    "COOPER S COUNTRYMAN ALL4", "COOPER PACEMAN", "CLUBMAN"]
+
+
+def test_listed_names_that_contain_the_model():
+    assert safety.listed_matches("Countryman", MINI_2015_MODELS) == [
+        "COOPER COUNTRYMAN", "COOPER S COUNTRYMAN", "COOPER S COUNTRYMAN ALL4"]
+    assert safety.listed_matches("Clubman", MINI_2015_MODELS) == []  # exact name: already tried
+    assert safety.listed_matches("Man", MINI_2015_MODELS) == []  # whole words only
+    # The ad's model carries the trim, in another order than NHTSA's name.
+    assert safety.listed_matches("Countryman S ALL4", MINI_2015_MODELS)[0] == "COOPER S COUNTRYMAN ALL4"
+    # Trim words NHTSA never uses: fall back to the first word.
+    assert safety.listed_matches("Countryman Sport Pkg", MINI_2015_MODELS) == safety.listed_matches(
+        "Countryman", MINI_2015_MODELS
+    )
+
+
+def test_a_model_nhtsa_files_under_a_longer_name_is_found(monkeypatch):
+    """The 2015 MINI Countryman: NHTSA files its complaints under "COOPER COUNTRYMAN"."""
+    def respond(request):
+        path, params = request.url.path, request.url.params
+        if path.endswith("/products/vehicle/models"):
+            assert params["make"] == "MINI" and params["modelYear"] == "2015"
+            return httpx.Response(200, json={"count": 6, "results": [
+                {"modelYear": "2015", "make": "MINI", "model": m} for m in MINI_2015_MODELS]})
+        if path.endswith("/complaintsByVehicle"):
+            if params["model"] != "COOPER COUNTRYMAN":
+                return httpx.Response(200, json=fixture("complaints_no_records.json"))
+            return httpx.Response(200, json=fixture("complaints_ford_focus_2014.json"))
+        if path.endswith("/recallsByVehicle"):
+            if params["model"] != "COOPER S COUNTRYMAN":
+                return httpx.Response(200, json=fixture("recalls_no_records.json"))
+            return httpx.Response(200, json=fixture("recalls_ford_focus_2014.json"))
+        return httpx.Response(200, json=fixture("tc_no_records.json"))
+
+    requests = serve(monkeypatch, respond)
+    record = run(safety.safety_record("MINI", "Countryman", 2015))
+    assert record.complaints is not None and record.complaints.total == 15
+    assert record.nhtsa_recalls == 3
+    tried = [r.url.params["model"] for r in complaint_calls(requests)]
+    assert tried == ["Countryman", "countryman", "COOPER COUNTRYMAN"]
+    recall_tried = [r.url.params["model"] for r in requests if r.url.path.endswith("/recallsByVehicle")]
+    assert recall_tried == ["Countryman", "countryman", "COOPER COUNTRYMAN", "COOPER S COUNTRYMAN"]
 
 
 def test_transport_canada_down_gives_none_and_the_rest_still_works(monkeypatch):
