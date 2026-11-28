@@ -1,10 +1,12 @@
-"""Read a car ad's fields off a screenshot with Claude (#6).
+"""Read a car ad's fields off screenshots with Claude (#6).
 
-Claude copies only what is printed: it never estimates a price, a mileage or a year, and it never
-returns names, phone numbers or emails. Anything it can't read clearly comes back empty, so the
-app's Details step asks the buyer instead of guessing.
+One read takes one to three screenshots of the same ad, in order. A Facebook Marketplace ad
+usually takes two: the title, price and location at the top, and the mileage under Details
+further down. Claude copies only what is printed: it never estimates a price, a mileage or a
+year, and it never returns names, phone numbers or emails. Anything it can't read clearly comes
+back empty, so the app's Details step asks the buyer instead of guessing.
 
-Privacy: the image stays in memory for the length of the request. It is never written to disk
+Privacy: the images stay in memory for the length of the request. They are never written to disk
 (see app/uploads.py) or logged, and neither is Claude's answer. The only log lines are the time
 taken and which fields came back empty.
 """
@@ -16,8 +18,9 @@ import logging
 import math
 import re
 import time
+from collections.abc import Sequence
 from functools import lru_cache
-from typing import Any
+from typing import Any, NamedTuple
 
 import anthropic
 
@@ -41,7 +44,9 @@ TIMEOUT_SECONDS = 30.0
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_SCREENSHOTS = 3
 INVALID_SCREENSHOT = "Send a JPEG or PNG screenshot under 5 MB."
+TOO_MANY_SCREENSHOTS = f"Send at most {MAX_SCREENSHOTS} screenshots of the ad."
 UNREADABLE = "We couldn't read a car listing in that screenshot."
 UNAVAILABLE = "Couldn't read the screenshot right now. Try again."
 
@@ -88,8 +93,9 @@ ANSWER_SCHEMA: dict[str, Any] = {
 }
 
 INSTRUCTIONS = """\
-The image should be a screenshot of an ad for a used vehicle for sale (Facebook Marketplace, \
-Craigslist, Kijiji, AutoTrader or similar). Copy the ad's details into the answer.
+The images should be one or more screenshots of the same ad for a used vehicle for sale \
+(Facebook Marketplace, Craigslist, Kijiji, AutoTrader or similar), in order: for example the top \
+of the ad, then its details further down. Copy the ad's details into the answer.
 
 - Copy only what is printed in the screenshot. Never estimate a price, a mileage or a year. If a \
 field isn't printed, or you can't read it, use null.
@@ -105,8 +111,8 @@ which (e.g. "CA$", "C$", "US$"), otherwise null.
 "Private" when a person is selling, otherwise null.
 - location is the city and province or state as printed, e.g. "Kelowna, BC".
 - Never return anyone's name, phone number or email, in any field.
-- isCarListing is false when the image isn't a vehicle-for-sale listing. Then the other fields \
-are null.
+- isCarListing is false when the images aren't a vehicle-for-sale listing. Then the other \
+fields are null.
 - lowConfidence lists the fields that were hard to read: blurry, cut off or ambiguous. Leave it \
 empty when everything was clear."""
 
@@ -130,13 +136,29 @@ _EMAIL = re.compile(r"\S+@\S+\.\S+")
 _PHONE = re.compile(r"\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}")
 
 
+class Screenshot(NamedTuple):
+    data: bytes
+    media_type: str  # "image/jpeg" or "image/png"
+
+
 @lru_cache
 def _client() -> anthropic.AsyncAnthropic:
     return anthropic.AsyncAnthropic(api_key=get_settings().ANTHROPIC_API_KEY, timeout=TIMEOUT_SECONDS)
 
 
-async def read_listing(image: bytes, media_type: str) -> ListingDetails:
-    """Ask Claude to copy the ad's fields off a JPEG or PNG screenshot."""
+def _image_block(screenshot: Screenshot) -> dict:
+    return {
+        "type": "image",
+        "source": {
+            "type": "base64",
+            "media_type": screenshot.media_type,
+            "data": base64.standard_b64encode(screenshot.data).decode("ascii"),
+        },
+    }
+
+
+async def read_listing(screenshots: Sequence[Screenshot]) -> ListingDetails:
+    """Ask Claude to copy the ad's fields off one to three screenshots of the same ad, in order."""
     if not get_settings().ANTHROPIC_API_KEY:
         logger.error("Listing read: ANTHROPIC_API_KEY is not set")
         raise ApiError("upstream_unavailable", UNAVAILABLE)
@@ -153,17 +175,7 @@ async def read_listing(image: bytes, media_type: str) -> ListingDetails:
                 messages=[
                     {
                         "role": "user",
-                        "content": [
-                            {
-                                "type": "image",
-                                "source": {
-                                    "type": "base64",
-                                    "media_type": media_type,
-                                    "data": base64.standard_b64encode(image).decode("ascii"),
-                                },
-                            },
-                            {"type": "text", "text": INSTRUCTIONS},
-                        ],
+                        "content": [*map(_image_block, screenshots), {"type": "text", "text": INSTRUCTIONS}],
                     }
                 ],
             )

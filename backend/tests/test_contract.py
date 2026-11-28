@@ -61,7 +61,7 @@ def load(name: str) -> dict:
 def sample_listing_reader(monkeypatch):
     """/v1/listing/read asks Claude (#6). These tests use the sample answer and stay offline."""
 
-    async def read(image: bytes, media_type: str) -> schemas.ListingDetails:
+    async def read(screenshots) -> schemas.ListingDetails:
         return sample_data.focus_listing
 
     monkeypatch.setattr(listing, "read_listing", read)

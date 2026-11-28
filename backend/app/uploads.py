@@ -25,7 +25,10 @@ FRAMING_BYTES = 64 * 1024
 # Each limited route maps to (largest body in bytes, message for a body over the limit).
 # The file-size limits themselves are checked again in the route, after parsing.
 BODY_LIMITS: dict[str, tuple[int, str]] = {
-    "/v1/listing/read": (listing.MAX_IMAGE_BYTES + FRAMING_BYTES, listing.INVALID_SCREENSHOT),
+    "/v1/listing/read": (
+        listing.MAX_SCREENSHOTS * listing.MAX_IMAGE_BYTES + FRAMING_BYTES,
+        listing.INVALID_SCREENSHOT,
+    ),
 }
 
 MultiPartParser.spool_max_size = max(limit for limit, _ in BODY_LIMITS.values())

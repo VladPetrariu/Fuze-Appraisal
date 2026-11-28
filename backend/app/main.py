@@ -77,14 +77,20 @@ v1 = APIRouter(prefix="/v1", dependencies=[Depends(current_user)])
 
 
 @v1.post("/listing/read", response_model=ListingDetails)
-async def read_listing(screenshot: Annotated[UploadFile, File()]) -> ListingDetails:
-    """Read the ad's fields from a JPEG or PNG screenshot (up to 5 MB) with Claude. The image
-    stays in memory for this request and is never stored or logged."""
-    image = await screenshot.read(listing.MAX_IMAGE_BYTES + 1)
-    media_type = image_media_type(screenshot.content_type, image)
-    if media_type is None or len(image) > listing.MAX_IMAGE_BYTES:
-        raise ApiError("invalid_input", listing.INVALID_SCREENSHOT)
-    return await listing.read_listing(image, media_type)
+async def read_listing(screenshot: Annotated[list[UploadFile], File()]) -> ListingDetails:
+    """Read the ad's fields with Claude from one to three screenshots of the same ad, in order,
+    each sent as a `screenshot` part (JPEG or PNG, up to 5 MB each). A Marketplace ad usually
+    takes two. The images stay in memory for this request and are never stored or logged."""
+    if len(screenshot) > listing.MAX_SCREENSHOTS:
+        raise ApiError("invalid_input", listing.TOO_MANY_SCREENSHOTS)
+    screenshots = []
+    for part in screenshot:
+        data = await part.read(listing.MAX_IMAGE_BYTES + 1)
+        media_type = image_media_type(part.content_type, data)
+        if media_type is None or len(data) > listing.MAX_IMAGE_BYTES:
+            raise ApiError("invalid_input", listing.INVALID_SCREENSHOT)
+        screenshots.append(listing.Screenshot(data, media_type))
+    return await listing.read_listing(screenshots)
 
 
 @v1.post("/precheck", response_model=Precheck)

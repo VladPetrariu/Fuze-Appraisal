@@ -14,6 +14,7 @@ import anthropic
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
+from starlette.formparsers import MultiPartParser
 
 from app.errors import ApiError
 from app.main import app
@@ -179,18 +180,25 @@ def claude(monkeypatch):
     return fake
 
 
-def read(image: bytes = PNG, media_type: str = "image/png") -> ListingDetails:
-    return asyncio.run(listing.read_listing(image, media_type))
+def read(*screenshots: listing.Screenshot) -> ListingDetails:
+    return asyncio.run(listing.read_listing(screenshots or [listing.Screenshot(PNG, "image/png")]))
 
 
-def assert_api_error(code: str, image: bytes = PNG) -> None:
+def assert_api_error(code: str) -> None:
     with pytest.raises(ApiError) as caught:
-        read(image)
+        read()
     assert caught.value.code == code
 
 
+def image_block(data: bytes, media_type: str) -> dict:
+    return {
+        "type": "image",
+        "source": {"type": "base64", "media_type": media_type, "data": base64.standard_b64encode(data).decode()},
+    }
+
+
 def test_sends_one_opus_call_with_the_image_then_the_instructions(claude):
-    assert read(JPEG, "image/jpeg") == listing.to_listing_details(FOCUS)
+    assert read(listing.Screenshot(JPEG, "image/jpeg")) == listing.to_listing_details(FOCUS)
 
     sent = claude.sent
     assert sent["model"] == "claude-opus-5-5"
@@ -198,12 +206,17 @@ def test_sends_one_opus_call_with_the_image_then_the_instructions(claude):
     assert sent["output_config"]["effort"] == listing.EFFORT
     [message] = sent["messages"]
     assert message["role"] == "user"
-    image, text = message["content"]
-    assert image == {
-        "type": "image",
-        "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.standard_b64encode(JPEG).decode()},
-    }
-    assert text == {"type": "text", "text": listing.INSTRUCTIONS}
+    assert message["content"] == [image_block(JPEG, "image/jpeg"), {"type": "text", "text": listing.INSTRUCTIONS}]
+
+
+def test_sends_every_screenshot_of_the_ad_in_order_before_the_instructions(claude):
+    read(listing.Screenshot(PNG, "image/png"), listing.Screenshot(JPEG, "image/jpeg"))
+    [message] = claude.sent["messages"]
+    assert message["content"] == [
+        image_block(PNG, "image/png"),
+        image_block(JPEG, "image/jpeg"),
+        {"type": "text", "text": listing.INSTRUCTIONS},
+    ]
 
 
 def test_the_answer_schema_lists_every_field_as_required():
@@ -283,8 +296,8 @@ def reader(monkeypatch):
     """Replaces the Claude call. Records what the route passed it."""
     calls = []
 
-    async def fake(image: bytes, media_type: str) -> ListingDetails:
-        calls.append((image, media_type))
+    async def fake(screenshots) -> ListingDetails:
+        calls.append(list(screenshots))
         return listing.to_listing_details(FOCUS)
 
     monkeypatch.setattr(listing, "read_listing", fake)
@@ -300,17 +313,43 @@ def assert_invalid_input(response) -> None:
     assert response.json() == {"error": {"code": "invalid_input", "message": listing.INVALID_SCREENSHOT}}
 
 
+def upload_many(client: TestClient, *images: tuple[bytes, str]):
+    files = [("screenshot", (f"ad{i}", data, content_type)) for i, (data, content_type) in enumerate(images)]
+    return client.post("/v1/listing/read", files=files)
+
+
 def test_reads_a_png_or_jpeg(client, reader):
     response = upload(client, PNG)
     assert response.status_code == 200
     assert response.json() == listing.to_listing_details(FOCUS).model_dump(mode="json")
     assert upload(client, JPEG, "image/jpeg", "ad.jpg").status_code == 200
-    assert reader == [(PNG, "image/png"), (JPEG, "image/jpeg")]
+    assert reader == [[(PNG, "image/png")], [(JPEG, "image/jpeg")]]
+
+
+def test_reads_up_to_three_screenshots_of_one_ad_in_order(client, reader):
+    assert upload_many(client, (PNG, "image/png"), (JPEG, "image/jpeg")).status_code == 200
+    assert upload_many(client, (PNG, "image/png"), (PNG, "image/png"), (JPEG, "image/jpeg")).status_code == 200
+    assert reader == [
+        [(PNG, "image/png"), (JPEG, "image/jpeg")],
+        [(PNG, "image/png"), (PNG, "image/png"), (JPEG, "image/jpeg")],
+    ]
+
+
+def test_four_screenshots_are_invalid_input(client, reader):
+    response = upload_many(client, *[(PNG, "image/png")] * 4)
+    assert response.status_code == 422
+    assert response.json() == {"error": {"code": "invalid_input", "message": listing.TOO_MANY_SCREENSHOTS}}
+    assert reader == []
+
+
+def test_one_bad_screenshot_among_several_is_invalid_input(client, reader):
+    assert_invalid_input(upload_many(client, (PNG, "image/png"), (b"just some notes", "text/plain")))
+    assert reader == []
 
 
 def test_the_bytes_decide_between_jpeg_and_png(client, reader):
     assert upload(client, JPEG, "image/png").status_code == 200
-    assert reader == [(JPEG, "image/jpeg")]
+    assert reader == [[(JPEG, "image/jpeg")]]
 
 
 def test_a_6_mb_upload_is_invalid_input(client, reader):
@@ -318,14 +357,27 @@ def test_a_6_mb_upload_is_invalid_input(client, reader):
     assert reader == []
 
 
-def test_a_6_mb_upload_without_a_length_is_invalid_input(client, reader):
+def test_a_body_over_the_limit_is_refused_before_it_is_parsed(client, reader, monkeypatch):
+    async def parse(self):
+        raise AssertionError("the oversized body reached the multipart parser")
+
+    monkeypatch.setattr(MultiPartParser, "parse", parse)
+    assert_invalid_input(upload(client, PNG + b"\x00" * (16 * MB)))
+    assert reader == []
+
+
+def test_a_body_over_the_limit_without_a_length_is_invalid_input(client, reader, monkeypatch):
+    async def parse(self):
+        raise AssertionError("the oversized body reached the multipart parser")
+
     def chunks():
         yield b'--x\r\nContent-Disposition: form-data; name="screenshot"; filename="ad.png"\r\n'
         yield b"Content-Type: image/png\r\n\r\n" + PNG
-        for _ in range(6):
+        for _ in range(16):
             yield b"\x00" * MB
         yield b"\r\n--x--\r\n"
 
+    monkeypatch.setattr(MultiPartParser, "parse", parse)
     response = client.post(
         "/v1/listing/read", content=chunks(), headers={"Content-Type": "multipart/form-data; boundary=x"}
     )
@@ -348,23 +400,25 @@ def test_a_file_that_isnt_jpeg_or_png_is_invalid_input(client, reader):
     assert reader == []
 
 
-def test_a_big_screenshot_never_touches_the_disk(client, reader, monkeypatch):
+def test_big_screenshots_never_touch_the_disk(client, reader, monkeypatch):
     def rollover(self):
-        raise AssertionError("the upload was moved to a temp file on disk")
+        raise AssertionError("an upload was moved to a temp file on disk")
 
     monkeypatch.setattr(tempfile.SpooledTemporaryFile, "rollover", rollover)
     image = PNG + b"\x00" * (listing.MAX_IMAGE_BYTES - len(PNG))
     assert upload(client, image).status_code == 200
-    assert reader == [(image, "image/png")]
+    assert upload_many(client, *[(image, "image/png")] * listing.MAX_SCREENSHOTS).status_code == 200
+    assert reader == [[(image, "image/png")], [(image, "image/png")] * listing.MAX_SCREENSHOTS]
 
 
-def test_the_body_limit_leaves_room_for_a_5_mb_file():
+def test_the_body_limit_leaves_room_for_three_5_mb_files():
     limit, _ = BODY_LIMITS["/v1/listing/read"]
-    assert listing.MAX_IMAGE_BYTES < limit < listing.MAX_IMAGE_BYTES + MB
+    most = listing.MAX_SCREENSHOTS * listing.MAX_IMAGE_BYTES
+    assert most < limit < most + MB
 
 
 def test_an_unreadable_screenshot_is_422(client, monkeypatch):
-    async def unreadable(image: bytes, media_type: str) -> ListingDetails:
+    async def unreadable(screenshots) -> ListingDetails:
         return listing.to_listing_details(answer(isCarListing=False))
 
     monkeypatch.setattr(listing, "read_listing", unreadable)
