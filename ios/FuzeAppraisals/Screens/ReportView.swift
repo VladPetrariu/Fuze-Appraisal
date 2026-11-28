@@ -96,8 +96,12 @@ struct ReportView: View {
                 checkRows(report.checks)
                 inspectionGuide(report.inspectionGuide)
                 SectionTitle(text: "Private sale price")
-                ValueRow(label: "At \(Format.km(check.listing.kilometres ?? 0))", note: "(the ad)", value: Format.range(report.privateLow, report.privateHigh))
-                ValueRow(label: "At \(Format.km(flag.photoKilometres))", note: "(the photo)", value: Format.range(flag.repricedLow, flag.repricedHigh), showsDivider: false)
+                if let photoKilometres = flag.photoKilometres, let repricedLow = flag.repricedLow, let repricedHigh = flag.repricedHigh {
+                    ValueRow(label: "At \(Format.km(check.listing.kilometres ?? 0))", note: "(the ad)", value: Format.range(report.privateLow, report.privateHigh))
+                    ValueRow(label: "At \(Format.km(photoKilometres))", note: "(the photo)", value: Format.range(repricedLow, repricedHigh), showsDivider: false)
+                } else {
+                    ValueRow(label: "At \(Format.km(check.listing.kilometres ?? 0))", note: "(the ad)", value: Format.range(report.privateLow, report.privateHigh), showsDivider: false)
+                }
             } else {
                 SectionTitle(text: "Price and condition")
                 ValueRow(label: "Private sale", value: Format.range(report.privateLow, report.privateHigh))

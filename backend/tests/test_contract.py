@@ -88,13 +88,15 @@ def locked_client():
 
 
 def call_every_v1_route(client: TestClient, headers: dict | None = None) -> dict:
+    started = client.post("/v1/appraisal", data={"check": json.dumps(CHECK)}, headers=headers)
+    job_id = started.json()["jobId"] if started.status_code == 202 else CHECK["id"]
     return {
         "listing/read": client.post(
             "/v1/listing/read", files={"screenshot": ("ad.png", PNG, "image/png")}, headers=headers
         ),
         "precheck": client.post("/v1/precheck", json=LISTING, headers=headers),
-        "appraisal": client.post("/v1/appraisal", data={"check": json.dumps(CHECK)}, headers=headers),
-        "appraisal/{jobId}": client.get(f"/v1/appraisal/{CHECK['id']}", headers=headers),
+        "appraisal": started,
+        "appraisal/{jobId}": client.get(f"/v1/appraisal/{job_id}", headers=headers),
     }
 
 
@@ -205,9 +207,11 @@ def test_every_v1_route_answers_with_sample_json(client):
     assert set(responses["appraisal"].json()) == {"jobId"}
     UUID(responses["appraisal"].json()["jobId"])
 
+    # The job itself is tested in tests/test_appraisal.py. Here: the answer's shape.
     job = responses["appraisal/{jobId}"]
     assert job.status_code == 200
-    assert job.json() == {"status": "done", "report": load("report.json"), "error": None}
+    assert set(job.json()) == {"status", "report", "error"}
+    assert job.json()["status"] in ("queued", "running", "done")
 
 
 def test_appraisal_takes_photos_and_a_full_check(client):
@@ -253,6 +257,10 @@ def test_bad_check_is_invalid_input(client):
 
 def test_bad_job_id_is_invalid_input(client):
     assert_error(client.get("/v1/appraisal/not-a-uuid"), 422, "invalid_input")
+
+
+def test_unknown_job_id_is_404_invalid_input(client):
+    assert_error(client.get(f"/v1/appraisal/{CHECK['id']}"), 404, "invalid_input")
 
 
 def test_unknown_route_uses_the_error_format(client):

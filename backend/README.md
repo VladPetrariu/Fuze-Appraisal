@@ -1,8 +1,8 @@
 # Fuze Appraisals backend
 
-A FastAPI server for the iPhone app (Python 3.12). Today every `/v1` route answers with fixed
-sample data, the 2014 Ford Focus from `ios/FuzeAppraisals/Models/MockData.swift`. The real
-screenshot reader (#6), precheck (#7) and appraisal jobs (#9) replace the sample answers.
+A FastAPI server for the iPhone app (Python 3.12): the screenshot reader (#6), the precheck
+(#7) and the appraisal jobs (#9). `app/sample_data.py` keeps the 2014 Ford Focus sample from
+`ios/FuzeAppraisals/Models/MockData.swift` for the tests' fixtures.
 
 ## Run it locally
 
@@ -23,6 +23,9 @@ uvicorn app.main:app --reload --port 8000
 
 Open <http://localhost:8000/health> (should show `{"ok":true}`) or <http://localhost:8000/docs>
 to try every route in the browser.
+
+Always run one server process (uvicorn's default; never `--workers 2` or more): the appraisal
+jobs live in that process's memory, so a second process wouldn't know the first one's jobs.
 
 On a Mac, `lightgbm` needs OpenMP before it can be imported (the price model, #5, uses it):
 `brew install libomp`. Nothing in the skeleton imports it yet.
@@ -50,8 +53,8 @@ field for field (`app/schemas.py`).
 | `GET /health` | nothing, no sign-in | `{"ok": true}` |
 | `POST /v1/listing/read` | multipart field `screenshot`: one to three JPEG or PNG files of the same ad, in order, up to 5 MB each (a Marketplace ad usually takes two) | `ListingDetails`, read by Claude (needs `ANTHROPIC_API_KEY`) |
 | `POST /v1/precheck` | JSON `ListingDetails` (year, make, model and kilometres required) | `Precheck` (#7) |
-| `POST /v1/appraisal` | multipart field `check` (a `CarCheck` JSON string, sent as a plain form field) and optional files `photo0` to `photo7` | `202` and `{"jobId": "<uuid>"}` |
-| `GET /v1/appraisal/{jobId}` | nothing | `{"status": "done", "report": <sample Report>, "error": null}` |
+| `POST /v1/appraisal` | multipart field `check` (a `CarCheck` JSON string, sent as a plain form field; the listing needs year, make, model, kilometres and asking price) and optional JPEG files `photo0` to `photo7`, up to 5 MB each | `202` and `{"jobId": "<uuid>"}` (#9) |
+| `GET /v1/appraisal/{jobId}` | nothing | `{"status": "queued" \| "running" \| "done" \| "failed", "report": <Report or null>, "error": <error or null>}`; `404` `invalid_input` for an unknown or expired job |
 
 Every error is `{"error": {"code": "...", "message": "..."}}`: `unreadable_screenshot` (422),
 `invalid_input` (422, also bad fields and malformed JSON), `unauthorized` (401), `rate_limited`
@@ -109,12 +112,46 @@ Claude took. This one is a first lookup of the Focus; with the safety record cac
 above), the same precheck takes about 2 s:
 
 ```text
-INFO:     fuze: Precheck 2014 Ford Focus in 10.93 s: pricing 0.11 s, comps 0.11 s, safety 8.54 s, claude 2.39 s
+INFO:     fuze.precheck: Precheck 2014 Ford Focus in 10.93 s: pricing 0.11 s, comps 0.11 s, safety 8.54 s, claude 2.39 s
 ```
 
 ```bash
 curl -s -X POST localhost:8000/v1/precheck -H 'Content-Type: application/json' \
   -d '{"year":2014,"make":"Ford","model":"Focus","trim":"SE","kilometres":128000,"askingPrice":8400,"seller":"Private","location":"Kelowna, BC"}'
+```
+
+## Appraisal (#9)
+
+`POST /v1/appraisal` checks the request, starts a job in memory and answers `202` at once. The
+app polls `GET /v1/appraisal/{jobId}` every 1.5 s. The job (`app/services/appraisal.py`):
+
+1. Uses the check's precheck, or makes one with #7's code when the app sent none.
+2. Checks the VIN and grades the photos, at the same time. The VIN check digit is ported from
+   `VINValidator.swift` (`app/services/vin.py`), then #4's vPIC decode is compared with the ad's
+   year and make. This decode stays in memory only, so a buyer's VIN never goes to disk. One
+   `claude-opus-5-5` call (`app/services/condition.py`, 60 s limit) sees every photo with its
+   shot name and returns the condition, the odometer reading from the Dashboard photo, up to
+   three findings and a test for the model's top complaint area. Miles become km in code.
+3. Looks for red flags, and the first one holds the offer (`offer: null`): the VIN's check digit
+   is wrong; the VIN's year or make differs from the ad; the odometer photo is off from the ad
+   by more than 5% and more than 3,000 km. The odometer flag's range is the price model rerun at
+   the photo's kilometres. A VIN flag has no photo reading, so its `photoKilometres`,
+   `repricedLow` and `repricedHigh` are `null`. An asking price below P10 adds a warning check
+   only. Title status isn't checked, because the ad reader doesn't read it yet.
+4. Builds the report: offer `min(P25, asking)`, private sale P25 to P75, the checks, and an
+   inspection guide of at most five steps. In order: the odometer flag, the photo findings, the
+   model's top complaint area, recall proof, then two standard checks. Numbers come from the
+   data. Any Claude text with a digit in it is dropped or replaced with MockData's wording.
+
+Placeholders: the trade-in range is MockData's P25 × 0.78 to P75 × 0.77 until #27, and
+`similarCars` is `[]` until #28. With no photos the report still completes, with condition
+`"Not graded"`. If Claude fails or times out, the job fails with `upstream_unavailable`
+("Couldn't grade the photos. Try again."). Photos stay on the job only while it runs. They're
+never written to disk or logged. Jobs are dropped 30 minutes after they start.
+
+```bash
+curl -s -X POST localhost:8000/v1/appraisal -F 'check=<check.json' -F photo0=@front.jpg -F photo5=@dashboard.jpg
+curl -s localhost:8000/v1/appraisal/<jobId> | python -m json.tool
 ```
 
 ## Layout
@@ -127,7 +164,7 @@ curl -s -X POST localhost:8000/v1/precheck -H 'Content-Type: application/json' \
 | `app/errors.py` | `ApiError` and the error format |
 | `app/auth.py` | `current_user`, a stub until #12 |
 | `app/sample_data.py` | The sample answers |
-| `app/services/` | Empty; #4, #5, #6, #7 and #9 add modules here |
+| `app/services/` | `safety.py` (#4), `pricing.py`, `comps.py`, `features.py` (#5), `listing.py` (#6), `precheck.py`, `advice.py` (#7), `appraisal.py`, `vin.py`, `condition.py` (#9) |
 | `models/` | LightGBM model files from #5 |
 | `tests/` | The contract test and its fixtures |
 | `app/scripts/` | One-off commands, such as `prewarm.py` (#4) |
