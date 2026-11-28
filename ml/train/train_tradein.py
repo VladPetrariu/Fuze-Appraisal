@@ -31,6 +31,8 @@ COLUMN_MAP = {
     "year": "year",
     "make": "make",
     "model": "model",
+    "body": "body",
+    "transmission": "transmission",
     "condition": "condition",
     "odometer": "odometer_miles",
     "sellingprice": "price_usd",
@@ -57,6 +59,11 @@ MAPPING_AGREED_WITH_LEAD = False
 MIN_SIMILAR_SALES = 20
 AGE_WINDOW = 1
 
+# The app often won't know these. In training, each is hidden (made missing) in this share of
+# rows, picked independently with a fixed seed, so the model learns to price without them.
+OPTIONAL = ("body", "transmission")
+HIDE_SHARE = 0.5
+HIDE_SEED = 7
 TEST_SHARE = 0.10
 VALID_SHARE = 0.10  # newest training rows, used to pick the number of rounds
 # A size cap. In a comparison on an earlier feature set, 3,000 rounds made 36 MB of model
@@ -110,6 +117,11 @@ def clean(raw: pd.DataFrame, limits: dict) -> tuple[pd.DataFrame, dict[str, int]
     df["model"] = [names[pair][1] for pair in pairs]
     df = keep(df, (df["make"] != "") & (df["model"] != ""), "bad_model_name")
 
+    # The same functions predict_tradein() uses. The file also has shifted rows with body
+    # names in the transmission column; those become unknown.
+    for column, normalize in (("body", T.normalize_body), ("transmission", T.normalize_transmission)):
+        names = {value: normalize(value) for value in df[column].dropna().unique()}
+        df[column] = df[column].map(names)
     df["year"] = df["year"].astype("int64")
     df["odometer_km"] = (df["odometer_miles"] * MILES_TO_KM).round().astype("int64")
     df["age_at_sale"] = (df["sale_date"].dt.year - df["year"]).clip(lower=0)
@@ -133,6 +145,15 @@ def convert_to_cad(df: pd.DataFrame) -> tuple[pd.DataFrame, dict, dict]:
             {"series": fx.FX_SERIES, "rate": rate, "first_date": first_date, "last_date": last_date})
 
 
+def hide_optional(frame: pd.DataFrame) -> pd.DataFrame:
+    """A copy of the training rows with each optional input missing in HIDE_SHARE of them."""
+    out = frame.copy()
+    random = np.random.default_rng(HIDE_SEED)
+    for column in OPTIONAL:
+        out.loc[random.random(len(out)) < HIDE_SHARE, column] = None
+    return out
+
+
 def holdout_scores(boosters: dict, frame: pd.DataFrame, categories: dict, actual: np.ndarray) -> dict:
     """Coverage, misses on each side and crossings for one set of model inputs."""
     X = T.encode(frame, categories)
@@ -140,7 +161,10 @@ def holdout_scores(boosters: dict, frame: pd.DataFrame, categories: dict, actual
     crossed = predictions[:, 0] > predictions[:, 1]
     predictions.sort(axis=1)
     coverage = float(np.mean((predictions[:, 0] <= actual) & (actual <= predictions[:, 1])))
+    pinball = np.mean([np.mean(np.maximum(a * (actual - predictions[:, i]), (a - 1) * (actual - predictions[:, i])))
+                       for i, a in enumerate(QUANTILES.values())])
     return {"coverage_p25_p75": round(coverage, 4),
+            "mean_pinball_loss": round(float(pinball), 1),
             "share_below_p25": round(float(np.mean(actual < predictions[:, 0])), 4),
             "share_above_p75": round(float(np.mean(actual > predictions[:, 1])), 4),
             "crossed_predictions": int(crossed.sum())}
@@ -228,17 +252,32 @@ def main(argv: list[str] | None = None) -> None:
           f"{len(train):,} training, {len(test):,} held out from {test.sale_date.min().date()}")
 
     categories = {c: sorted(str(v) for v in train[c].dropna().unique()) for c in T.CATEGORICAL}
-    boosters, rounds = train_models(train, categories)
+    boosters, rounds = train_models(hide_optional(train), categories)
+
+    # The body styles each model sold as; serving treats any other as unknown.
+    bodies_by_model = {
+        f"{make}|{model}": sorted(group.dropna().unique())
+        for (make, model), group in train.groupby(["make", "model"])["body"]
+    }
 
     # How many training sales each model has at each age, for the limited-data rule.
     support: dict[str, dict[str, int]] = {}
     for (make, model, age), count in train.groupby(["make", "model", "age_at_sale"]).size().items():
         support.setdefault(f"{make}|{model}", {})[str(int(age))] = int(count)
 
-    scores = holdout_scores(boosters, test, categories, test["price_cad"].to_numpy())
-    print(f"Held-out coverage (actual between P25 and P75): {scores['coverage_p25_p75']:.1%} "
-          f"(honest is near 50%); below P25 {scores['share_below_p25']:.1%}, "
-          f"above P75 {scores['share_above_p75']:.1%}")
+    # The same held-out sales with each optional input known or not.
+    actual = test["price_cad"].to_numpy()
+    by_inputs = {
+        label: holdout_scores(boosters, T.body_seen_for_model(test, bodies_by_model).assign(
+            **{c: None for c in hidden}), categories, actual)
+        for label, hidden in (("both_known", ()), ("body_only", ("transmission",)),
+                              ("transmission_only", ("body",)), ("neither", OPTIONAL))
+    }
+    scores = by_inputs["both_known"]  # as the sales file records them
+    print("Held-out coverage (actual between P25 and P75; honest is near 50%):")
+    for label, result in by_inputs.items():
+        print(f"  {label:<18} {result['coverage_p25_p75']:.1%}  below P25 {result['share_below_p25']:.1%}, "
+              f"above P75 {result['share_above_p75']:.1%}, mean pinball loss {result['mean_pinball_loss']:,}")
 
     args.out.mkdir(parents=True, exist_ok=True)
     for key, name in T.MODEL_NAMES.items():
@@ -254,6 +293,7 @@ def main(argv: list[str] | None = None) -> None:
         "categorical": T.CATEGORICAL,
         "categories": categories,
         "as_of_year": T.AS_OF_YEAR,
+        "bodies_by_model": bodies_by_model,
         "condition": {
             "scale_rule": CONDITION_RULE,
             "range": list(T.CONDITION_RANGE),
@@ -271,6 +311,10 @@ def main(argv: list[str] | None = None) -> None:
         "holdout_share_below_p25": scores["share_below_p25"],
         "holdout_share_above_p75": scores["share_above_p75"],
         "holdout_crossed_predictions": scores["crossed_predictions"],
+        # "neither" is what the app gets until it passes real body and transmission values.
+        "holdout_by_inputs": by_inputs,
+        "optional_inputs": {"names": list(OPTIONAL), "hidden_share_in_training": HIDE_SHARE,
+                            "seed": HIDE_SEED, "unknown": "left missing, never guessed"},
         # What trade_in_estimate() uses to decide between the model and the placeholder.
         "support": {"min_sales": MIN_SIMILAR_SALES, "age_window": AGE_WINDOW,
                     "sales_by_model_and_age": support},

@@ -1,17 +1,21 @@
 {
  "model": "trade-in range (#27): LightGBM quantile boosters on price_cad",
- "trained_at": "2026-11-28T21:08:22+00:00",
+ "trained_at": "2026-11-28T23:45:20+00:00",
  "dataset": "syedanwarafridi/vehicle-sales-data",
  "features": [
   "make",
   "model",
+  "body",
+  "transmission",
   "age_at_sale",
   "odometer_km",
   "condition"
  ],
  "categorical": [
   "make",
-  "model"
+  "model",
+  "body",
+  "transmission"
  ],
  "categories": {
   "make": [
@@ -663,9 +667,2028 @@
    "z4",
    "zdx",
    "zephyr"
+  ],
+  "body": [
+   "access cab",
+   "cab plus",
+   "cab plus 4",
+   "club cab",
+   "convertible",
+   "coupe",
+   "crew cab",
+   "crewmax cab",
+   "double cab",
+   "extended cab",
+   "hatchback",
+   "king cab",
+   "mega cab",
+   "minivan",
+   "quad cab",
+   "regular cab",
+   "sedan",
+   "supercab",
+   "supercrew",
+   "suv",
+   "van",
+   "wagon",
+   "xtracab"
+  ],
+  "transmission": [
+   "automatic",
+   "manual"
   ]
  },
  "as_of_year": 2026,
+ "bodies_by_model": {
+  "acura|cl": [
+   "coupe"
+  ],
+  "acura|ilx": [
+   "sedan"
+  ],
+  "acura|integra": [
+   "hatchback",
+   "sedan"
+  ],
+  "acura|legend": [
+   "sedan"
+  ],
+  "acura|mdx": [
+   "suv"
+  ],
+  "acura|rdx": [
+   "suv"
+  ],
+  "acura|rl": [
+   "sedan"
+  ],
+  "acura|rlx": [
+   "sedan"
+  ],
+  "acura|rsx": [
+   "hatchback"
+  ],
+  "acura|tl": [
+   "sedan"
+  ],
+  "acura|tsx": [
+   "sedan",
+   "wagon"
+  ],
+  "acura|zdx": [
+   "hatchback"
+  ],
+  "airstream|interstate": [],
+  "aston-martin|db9": [
+   "convertible"
+  ],
+  "aston-martin|rapide": [
+   "sedan"
+  ],
+  "aston-martin|v8": [
+   "convertible",
+   "coupe"
+  ],
+  "audi|a3": [
+   "sedan",
+   "wagon"
+  ],
+  "audi|a4": [
+   "convertible",
+   "sedan",
+   "wagon"
+  ],
+  "audi|a5": [
+   "convertible",
+   "coupe"
+  ],
+  "audi|a6": [
+   "sedan",
+   "wagon"
+  ],
+  "audi|a7": [
+   "sedan"
+  ],
+  "audi|a8": [
+   "sedan"
+  ],
+  "audi|allroad": [
+   "wagon"
+  ],
+  "audi|q3": [
+   "suv"
+  ],
+  "audi|q5": [
+   "suv"
+  ],
+  "audi|q7": [
+   "suv"
+  ],
+  "audi|r8": [
+   "convertible",
+   "coupe"
+  ],
+  "audi|rs": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "audi|s4": [
+   "convertible",
+   "sedan",
+   "wagon"
+  ],
+  "audi|s5": [
+   "convertible",
+   "coupe"
+  ],
+  "audi|s6": [
+   "sedan",
+   "wagon"
+  ],
+  "audi|s7": [
+   "sedan"
+  ],
+  "audi|s8": [
+   "sedan"
+  ],
+  "audi|sq5": [
+   "suv"
+  ],
+  "audi|tt": [
+   "convertible",
+   "coupe",
+   "hatchback"
+  ],
+  "audi|tts": [
+   "convertible",
+   "coupe",
+   "hatchback"
+  ],
+  "bentley|continental": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "bmw|1": [
+   "convertible",
+   "coupe"
+  ],
+  "bmw|2": [
+   "coupe"
+  ],
+  "bmw|3": [
+   "convertible",
+   "coupe",
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "bmw|4": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "bmw|5": [
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "bmw|6": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "bmw|7": [
+   "sedan"
+  ],
+  "bmw|8": [
+   "coupe"
+  ],
+  "bmw|activehybrid": [
+   "sedan",
+   "suv"
+  ],
+  "bmw|alp": [],
+  "bmw|m": [
+   "convertible"
+  ],
+  "bmw|m3": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "bmw|m4": [
+   "convertible",
+   "coupe"
+  ],
+  "bmw|m5": [
+   "sedan"
+  ],
+  "bmw|m6": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "bmw|x1": [
+   "suv"
+  ],
+  "bmw|x3": [
+   "suv"
+  ],
+  "bmw|x4": [
+   "suv"
+  ],
+  "bmw|x5": [
+   "suv"
+  ],
+  "bmw|x6": [
+   "suv"
+  ],
+  "bmw|z3": [
+   "convertible"
+  ],
+  "bmw|z4": [
+   "convertible",
+   "coupe"
+  ],
+  "buick|allure": [],
+  "buick|century": [
+   "sedan"
+  ],
+  "buick|enclave": [
+   "suv"
+  ],
+  "buick|encore": [
+   "suv"
+  ],
+  "buick|lacrosse": [
+   "sedan"
+  ],
+  "buick|lesabre": [
+   "sedan"
+  ],
+  "buick|lucerne": [
+   "sedan"
+  ],
+  "buick|park": [
+   "sedan"
+  ],
+  "buick|rainier": [
+   "suv"
+  ],
+  "buick|regal": [
+   "sedan"
+  ],
+  "buick|rendezvous": [
+   "suv"
+  ],
+  "buick|riviera": [
+   "coupe"
+  ],
+  "buick|roadmaster": [
+   "sedan"
+  ],
+  "buick|terraza": [
+   "minivan"
+  ],
+  "buick|verano": [
+   "sedan"
+  ],
+  "cadillac|ats": [
+   "sedan"
+  ],
+  "cadillac|catera": [
+   "sedan"
+  ],
+  "cadillac|cts": [
+   "coupe",
+   "sedan",
+   "wagon"
+  ],
+  "cadillac|ctsv": [
+   "coupe",
+   "sedan",
+   "wagon"
+  ],
+  "cadillac|deville": [
+   "sedan"
+  ],
+  "cadillac|dts": [
+   "sedan"
+  ],
+  "cadillac|eldorado": [
+   "coupe"
+  ],
+  "cadillac|elr": [
+   "coupe"
+  ],
+  "cadillac|escalade": [
+   "crew cab",
+   "suv"
+  ],
+  "cadillac|seville": [
+   "sedan"
+  ],
+  "cadillac|srx": [
+   "suv"
+  ],
+  "cadillac|sts": [
+   "sedan"
+  ],
+  "cadillac|stsv": [
+   "sedan"
+  ],
+  "cadillac|xlr": [
+   "convertible"
+  ],
+  "cadillac|xts": [
+   "sedan"
+  ],
+  "chevrolet|1500": [],
+  "chevrolet|2500": [],
+  "chevrolet|3500": [],
+  "chevrolet|astro": [
+   "minivan"
+  ],
+  "chevrolet|avalanche": [
+   "crew cab"
+  ],
+  "chevrolet|aveo": [
+   "hatchback",
+   "sedan"
+  ],
+  "chevrolet|black": [
+   "crew cab"
+  ],
+  "chevrolet|blazer": [
+   "suv"
+  ],
+  "chevrolet|camaro": [
+   "convertible",
+   "coupe",
+   "hatchback"
+  ],
+  "chevrolet|caprice": [
+   "sedan"
+  ],
+  "chevrolet|capt": [],
+  "chevrolet|captiva": [
+   "suv"
+  ],
+  "chevrolet|cavalier": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "chevrolet|ck": [
+   "crew cab",
+   "extended cab",
+   "regular cab"
+  ],
+  "chevrolet|classic": [
+   "sedan"
+  ],
+  "chevrolet|cobalt": [
+   "coupe",
+   "sedan"
+  ],
+  "chevrolet|colorado": [
+   "crew cab",
+   "extended cab",
+   "regular cab"
+  ],
+  "chevrolet|comm": [],
+  "chevrolet|corvette": [
+   "convertible",
+   "coupe",
+   "hatchback"
+  ],
+  "chevrolet|cruze": [
+   "sedan"
+  ],
+  "chevrolet|equinox": [
+   "suv"
+  ],
+  "chevrolet|express": [
+   "van"
+  ],
+  "chevrolet|g1500": [],
+  "chevrolet|g2500": [],
+  "chevrolet|g3500": [],
+  "chevrolet|hhr": [
+   "wagon"
+  ],
+  "chevrolet|impala": [
+   "sedan"
+  ],
+  "chevrolet|lumina": [
+   "sedan"
+  ],
+  "chevrolet|malibu": [
+   "hatchback",
+   "sedan"
+  ],
+  "chevrolet|monte": [
+   "coupe"
+  ],
+  "chevrolet|prizm": [
+   "sedan"
+  ],
+  "chevrolet|s10": [
+   "crew cab",
+   "extended cab",
+   "regular cab",
+   "suv"
+  ],
+  "chevrolet|silverado": [
+   "crew cab",
+   "double cab",
+   "extended cab",
+   "regular cab"
+  ],
+  "chevrolet|sonic": [
+   "hatchback",
+   "sedan"
+  ],
+  "chevrolet|spark": [
+   "hatchback"
+  ],
+  "chevrolet|ss": [
+   "sedan"
+  ],
+  "chevrolet|ssr": [
+   "regular cab"
+  ],
+  "chevrolet|suburban": [
+   "suv"
+  ],
+  "chevrolet|tahoe": [
+   "suv"
+  ],
+  "chevrolet|tracker": [
+   "suv"
+  ],
+  "chevrolet|trailblazer": [
+   "suv"
+  ],
+  "chevrolet|traverse": [
+   "suv"
+  ],
+  "chevrolet|uplander": [
+   "minivan"
+  ],
+  "chevrolet|uplandr": [],
+  "chevrolet|venture": [
+   "minivan"
+  ],
+  "chevrolet|volt": [
+   "hatchback"
+  ],
+  "chrysler|200": [
+   "convertible",
+   "sedan"
+  ],
+  "chrysler|300": [
+   "sedan"
+  ],
+  "chrysler|300m": [
+   "sedan"
+  ],
+  "chrysler|aspen": [
+   "suv"
+  ],
+  "chrysler|cirrus": [
+   "sedan"
+  ],
+  "chrysler|concorde": [
+   "sedan"
+  ],
+  "chrysler|crossfire": [
+   "convertible",
+   "coupe",
+   "hatchback"
+  ],
+  "chrysler|grand": [],
+  "chrysler|lhs": [
+   "sedan"
+  ],
+  "chrysler|pacifica": [
+   "wagon"
+  ],
+  "chrysler|prowler": [
+   "convertible"
+  ],
+  "chrysler|pt": [
+   "convertible",
+   "wagon"
+  ],
+  "chrysler|sebring": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "chrysler|town": [
+   "minivan"
+  ],
+  "chrysler|twncountry": [],
+  "chrysler|voyager": [
+   "minivan"
+  ],
+  "daewoo|nubira": [
+   "sedan"
+  ],
+  "dodge|avenger": [
+   "sedan"
+  ],
+  "dodge|b1500": [],
+  "dodge|caliber": [
+   "wagon"
+  ],
+  "dodge|caravan": [
+   "minivan"
+  ],
+  "dodge|challenger": [
+   "coupe"
+  ],
+  "dodge|charger": [
+   "sedan"
+  ],
+  "dodge|dakota": [
+   "club cab",
+   "crew cab",
+   "extended cab",
+   "quad cab",
+   "regular cab"
+  ],
+  "dodge|dart": [
+   "sedan"
+  ],
+  "dodge|durango": [
+   "suv"
+  ],
+  "dodge|gr": [],
+  "dodge|grand": [],
+  "dodge|grandcaravan": [
+   "minivan"
+  ],
+  "dodge|intrepid": [
+   "sedan"
+  ],
+  "dodge|journey": [
+   "suv"
+  ],
+  "dodge|magnum": [
+   "wagon"
+  ],
+  "dodge|neon": [
+   "sedan"
+  ],
+  "dodge|nitro": [
+   "suv"
+  ],
+  "dodge|ram": [
+   "van"
+  ],
+  "dodge|ram3500": [],
+  "dodge|sprinter": [
+   "van"
+  ],
+  "dodge|stratus": [
+   "coupe",
+   "sedan"
+  ],
+  "dodge|viper": [
+   "convertible",
+   "coupe"
+  ],
+  "dot|durango": [],
+  "ferrari|california": [
+   "convertible"
+  ],
+  "ferrari|f430": [
+   "convertible"
+  ],
+  "fiat|500": [
+   "convertible",
+   "hatchback"
+  ],
+  "fiat|500e": [
+   "hatchback"
+  ],
+  "fiat|500l": [
+   "wagon"
+  ],
+  "fisker|karma": [
+   "sedan"
+  ],
+  "ford|350": [],
+  "ford|aspire": [
+   "hatchback"
+  ],
+  "ford|cmax": [
+   "wagon"
+  ],
+  "ford|contour": [
+   "sedan"
+  ],
+  "ford|crown": [
+   "sedan"
+  ],
+  "ford|e": [],
+  "ford|e150": [
+   "van"
+  ],
+  "ford|e250": [
+   "van"
+  ],
+  "ford|e350": [
+   "van"
+  ],
+  "ford|econoline": [
+   "van"
+  ],
+  "ford|edge": [
+   "suv"
+  ],
+  "ford|escape": [
+   "suv"
+  ],
+  "ford|escort": [
+   "coupe",
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "ford|eseries": [
+   "van"
+  ],
+  "ford|excurs": [],
+  "ford|excursion": [
+   "suv"
+  ],
+  "ford|expedit": [],
+  "ford|expedition": [
+   "suv"
+  ],
+  "ford|expeditn": [],
+  "ford|explorer": [
+   "crew cab",
+   "suv"
+  ],
+  "ford|f150": [
+   "extended cab",
+   "regular cab",
+   "supercab",
+   "supercrew"
+  ],
+  "ford|f250": [
+   "crew cab",
+   "extended cab",
+   "regular cab",
+   "supercab"
+  ],
+  "ford|f350": [
+   "crew cab",
+   "regular cab",
+   "supercab"
+  ],
+  "ford|f450": [
+   "crew cab"
+  ],
+  "ford|fiesta": [
+   "hatchback",
+   "sedan"
+  ],
+  "ford|five": [
+   "sedan"
+  ],
+  "ford|flex": [
+   "wagon"
+  ],
+  "ford|focus": [
+   "coupe",
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "ford|freestar": [
+   "minivan"
+  ],
+  "ford|freestyle": [
+   "wagon"
+  ],
+  "ford|fusion": [
+   "sedan"
+  ],
+  "ford|mustang": [
+   "convertible",
+   "coupe"
+  ],
+  "ford|police": [],
+  "ford|ranger": [
+   "extended cab",
+   "regular cab",
+   "supercab"
+  ],
+  "ford|shelby": [
+   "convertible",
+   "coupe"
+  ],
+  "ford|taurus": [
+   "sedan",
+   "wagon"
+  ],
+  "ford|thunderbird": [
+   "convertible"
+  ],
+  "ford|transit": [
+   "minivan",
+   "van"
+  ],
+  "ford|windstar": [
+   "minivan"
+  ],
+  "geo|prizm": [
+   "sedan"
+  ],
+  "gmc|1500": [],
+  "gmc|2500": [],
+  "gmc|acadia": [
+   "suv"
+  ],
+  "gmc|canyon": [
+   "crew cab",
+   "extended cab",
+   "regular cab"
+  ],
+  "gmc|envoy": [
+   "suv"
+  ],
+  "gmc|jimmy": [
+   "suv"
+  ],
+  "gmc|safari": [
+   "minivan"
+  ],
+  "gmc|savana": [
+   "van"
+  ],
+  "gmc|siera": [],
+  "gmc|sierra": [
+   "crew cab",
+   "double cab",
+   "extended cab",
+   "regular cab"
+  ],
+  "gmc|sonoma": [
+   "crew cab",
+   "extended cab",
+   "regular cab"
+  ],
+  "gmc|sr": [],
+  "gmc|subrbn": [],
+  "gmc|suburban": [
+   "suv"
+  ],
+  "gmc|terrain": [
+   "suv"
+  ],
+  "gmc|yukon": [
+   "suv"
+  ],
+  "honda|accord": [
+   "coupe",
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "honda|civic": [
+   "coupe",
+   "hatchback",
+   "sedan"
+  ],
+  "honda|crosstour": [
+   "hatchback"
+  ],
+  "honda|crv": [
+   "suv"
+  ],
+  "honda|crz": [
+   "hatchback"
+  ],
+  "honda|element": [
+   "suv"
+  ],
+  "honda|fit": [
+   "hatchback"
+  ],
+  "honda|insight": [
+   "hatchback"
+  ],
+  "honda|odyssey": [
+   "minivan"
+  ],
+  "honda|passport": [
+   "suv"
+  ],
+  "honda|pilot": [
+   "suv"
+  ],
+  "honda|prelude": [
+   "coupe"
+  ],
+  "honda|ridgelin": [],
+  "honda|ridgeline": [
+   "crew cab"
+  ],
+  "honda|s2000": [
+   "convertible"
+  ],
+  "hummer|h1": [
+   "suv"
+  ],
+  "hummer|h2": [
+   "crew cab",
+   "suv"
+  ],
+  "hummer|h3": [
+   "suv"
+  ],
+  "hummer|h3t": [
+   "crew cab"
+  ],
+  "hyundai|accent": [
+   "hatchback",
+   "sedan"
+  ],
+  "hyundai|azera": [
+   "sedan"
+  ],
+  "hyundai|elantra": [
+   "coupe",
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "hyundai|entourage": [
+   "minivan"
+  ],
+  "hyundai|equus": [
+   "sedan"
+  ],
+  "hyundai|genesis": [
+   "coupe",
+   "sedan"
+  ],
+  "hyundai|santa": [],
+  "hyundai|santafe": [
+   "suv"
+  ],
+  "hyundai|sonata": [
+   "sedan"
+  ],
+  "hyundai|tiburon": [
+   "hatchback"
+  ],
+  "hyundai|tucson": [
+   "suv"
+  ],
+  "hyundai|veloster": [
+   "hatchback"
+  ],
+  "hyundai|veracruz": [
+   "suv"
+  ],
+  "hyundai|xg300": [
+   "sedan"
+  ],
+  "hyundai|xg350": [
+   "sedan"
+  ],
+  "infiniti|ex": [
+   "suv"
+  ],
+  "infiniti|ex35": [
+   "suv"
+  ],
+  "infiniti|fx": [
+   "suv"
+  ],
+  "infiniti|fx35": [
+   "suv"
+  ],
+  "infiniti|fx45": [
+   "suv"
+  ],
+  "infiniti|fx50": [
+   "suv"
+  ],
+  "infiniti|g": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "infiniti|g20": [
+   "sedan"
+  ],
+  "infiniti|g35": [
+   "coupe",
+   "sedan"
+  ],
+  "infiniti|g37": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "infiniti|i30": [
+   "sedan"
+  ],
+  "infiniti|i35": [
+   "sedan"
+  ],
+  "infiniti|j30": [
+   "sedan"
+  ],
+  "infiniti|jx": [
+   "suv"
+  ],
+  "infiniti|m": [
+   "sedan"
+  ],
+  "infiniti|m35": [
+   "sedan"
+  ],
+  "infiniti|m37": [
+   "sedan"
+  ],
+  "infiniti|m45": [
+   "sedan"
+  ],
+  "infiniti|m56": [
+   "sedan"
+  ],
+  "infiniti|q45": [
+   "sedan"
+  ],
+  "infiniti|q50": [
+   "sedan"
+  ],
+  "infiniti|q60": [
+   "convertible",
+   "coupe"
+  ],
+  "infiniti|q70": [
+   "sedan"
+  ],
+  "infiniti|qx": [
+   "suv"
+  ],
+  "infiniti|qx4": [
+   "suv"
+  ],
+  "infiniti|qx50": [
+   "suv"
+  ],
+  "infiniti|qx56": [
+   "suv"
+  ],
+  "infiniti|qx60": [
+   "suv"
+  ],
+  "infiniti|qx70": [
+   "suv"
+  ],
+  "infiniti|qx80": [
+   "suv"
+  ],
+  "isuzu|amigo": [
+   "suv"
+  ],
+  "isuzu|ascender": [
+   "suv"
+  ],
+  "isuzu|axiom": [
+   "suv"
+  ],
+  "isuzu|iseries": [
+   "extended cab"
+  ],
+  "isuzu|rodeo": [
+   "suv"
+  ],
+  "isuzu|trooper": [
+   "suv"
+  ],
+  "jaguar|ftype": [
+   "convertible",
+   "coupe"
+  ],
+  "jaguar|stype": [
+   "sedan"
+  ],
+  "jaguar|xf": [
+   "sedan"
+  ],
+  "jaguar|xj": [
+   "sedan"
+  ],
+  "jaguar|xjseries": [
+   "sedan"
+  ],
+  "jaguar|xk": [
+   "convertible",
+   "coupe"
+  ],
+  "jaguar|xkseries": [
+   "convertible",
+   "coupe"
+  ],
+  "jaguar|xtype": [
+   "sedan",
+   "wagon"
+  ],
+  "jeep|cherokee": [
+   "suv"
+  ],
+  "jeep|commander": [
+   "suv"
+  ],
+  "jeep|compass": [
+   "suv"
+  ],
+  "jeep|gr": [],
+  "jeep|grandcherokee": [
+   "suv"
+  ],
+  "jeep|liberty": [
+   "suv"
+  ],
+  "jeep|patriot": [
+   "suv"
+  ],
+  "jeep|wrangler": [
+   "suv"
+  ],
+  "kia|amanti": [
+   "sedan"
+  ],
+  "kia|borrego": [
+   "suv"
+  ],
+  "kia|cadenza": [
+   "sedan"
+  ],
+  "kia|forte": [
+   "coupe",
+   "hatchback",
+   "sedan"
+  ],
+  "kia|k900": [
+   "sedan"
+  ],
+  "kia|optima": [
+   "sedan"
+  ],
+  "kia|rio": [
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "kia|rondo": [
+   "wagon"
+  ],
+  "kia|sedona": [
+   "minivan"
+  ],
+  "kia|sephia": [
+   "sedan"
+  ],
+  "kia|sorento": [
+   "suv"
+  ],
+  "kia|soul": [
+   "wagon"
+  ],
+  "kia|spectra": [
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "kia|sportage": [
+   "suv"
+  ],
+  "lamborghini|gallardo": [
+   "convertible"
+  ],
+  "land rover|discovery": [
+   "suv"
+  ],
+  "land rover|freelander": [
+   "suv"
+  ],
+  "land rover|lr2": [
+   "suv"
+  ],
+  "land rover|lr3": [
+   "suv"
+  ],
+  "land rover|lr4": [
+   "suv"
+  ],
+  "land rover|range": [
+   "suv"
+  ],
+  "land rover|rangerover": [],
+  "land rover|rr": [],
+  "land rover|rrs": [],
+  "lexus|ct": [
+   "hatchback"
+  ],
+  "lexus|es": [
+   "sedan"
+  ],
+  "lexus|gs": [
+   "sedan"
+  ],
+  "lexus|gx": [
+   "suv"
+  ],
+  "lexus|hs": [
+   "sedan"
+  ],
+  "lexus|is": [
+   "convertible",
+   "sedan",
+   "wagon"
+  ],
+  "lexus|ls": [
+   "sedan"
+  ],
+  "lexus|lx": [
+   "suv"
+  ],
+  "lexus|rc": [
+   "coupe"
+  ],
+  "lexus|rx": [
+   "suv"
+  ],
+  "lexus|sc": [
+   "convertible",
+   "coupe"
+  ],
+  "lincoln|aviator": [
+   "suv"
+  ],
+  "lincoln|blackwood": [
+   "crew cab"
+  ],
+  "lincoln|continental": [
+   "sedan"
+  ],
+  "lincoln|ls": [
+   "sedan"
+  ],
+  "lincoln|mark": [
+   "coupe",
+   "crew cab"
+  ],
+  "lincoln|mkc": [
+   "suv"
+  ],
+  "lincoln|mks": [
+   "sedan"
+  ],
+  "lincoln|mkt": [
+   "wagon"
+  ],
+  "lincoln|mkx": [
+   "suv"
+  ],
+  "lincoln|mkz": [
+   "sedan"
+  ],
+  "lincoln|navigator": [
+   "suv"
+  ],
+  "lincoln|town": [
+   "sedan"
+  ],
+  "lincoln|zephyr": [
+   "sedan"
+  ],
+  "lotus|exige": [
+   "coupe"
+  ],
+  "maserati|coupe": [
+   "coupe"
+  ],
+  "maserati|ghibli": [
+   "sedan"
+  ],
+  "maserati|gransport": [
+   "coupe"
+  ],
+  "maserati|granturismo": [
+   "convertible",
+   "coupe"
+  ],
+  "maserati|quattroporte": [
+   "sedan"
+  ],
+  "maserati|spyder": [
+   "convertible"
+  ],
+  "mazda|626": [
+   "sedan"
+  ],
+  "mazda|b2300": [],
+  "mazda|bseries": [
+   "cab plus 4",
+   "extended cab",
+   "regular cab"
+  ],
+  "mazda|cx5": [
+   "suv"
+  ],
+  "mazda|cx7": [
+   "suv"
+  ],
+  "mazda|cx9": [
+   "suv"
+  ],
+  "mazda|mazda2": [
+   "hatchback"
+  ],
+  "mazda|mazda3": [
+   "hatchback",
+   "sedan"
+  ],
+  "mazda|mazda5": [
+   "minivan"
+  ],
+  "mazda|mazda6": [
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "mazda|mazdaspeed": [
+   "convertible",
+   "hatchback",
+   "sedan"
+  ],
+  "mazda|mazdaspeed3": [
+   "hatchback"
+  ],
+  "mazda|millenia": [
+   "sedan"
+  ],
+  "mazda|mpv": [
+   "minivan"
+  ],
+  "mazda|mx5": [
+   "convertible"
+  ],
+  "mazda|protege": [
+   "sedan"
+  ],
+  "mazda|protege5": [
+   "wagon"
+  ],
+  "mazda|rx8": [
+   "coupe"
+  ],
+  "mazda|tribute": [
+   "suv"
+  ],
+  "mazda|truck": [
+   "cab plus",
+   "regular cab"
+  ],
+  "mercedes-benz|190class": [
+   "sedan"
+  ],
+  "mercedes-benz|300class": [
+   "convertible",
+   "sedan"
+  ],
+  "mercedes-benz|400class": [
+   "sedan"
+  ],
+  "mercedes-benz|420class": [
+   "sedan"
+  ],
+  "mercedes-benz|500class": [
+   "convertible"
+  ],
+  "mercedes-benz|bclass": [
+   "hatchback"
+  ],
+  "mercedes-benz|cclass": [
+   "coupe",
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "mercedes-benz|claclass": [
+   "sedan"
+  ],
+  "mercedes-benz|clclass": [
+   "coupe"
+  ],
+  "mercedes-benz|clkclass": [
+   "convertible",
+   "coupe"
+  ],
+  "mercedes-benz|clsclass": [
+   "sedan"
+  ],
+  "mercedes-benz|eclass": [
+   "convertible",
+   "coupe",
+   "sedan",
+   "wagon"
+  ],
+  "mercedes-benz|gclass": [
+   "suv"
+  ],
+  "mercedes-benz|glclass": [
+   "suv"
+  ],
+  "mercedes-benz|glkclass": [
+   "suv"
+  ],
+  "mercedes-benz|mclass": [
+   "suv"
+  ],
+  "mercedes-benz|rclass": [
+   "wagon"
+  ],
+  "mercedes-benz|sclass": [
+   "sedan"
+  ],
+  "mercedes-benz|slclass": [
+   "convertible"
+  ],
+  "mercedes-benz|slkclass": [
+   "convertible"
+  ],
+  "mercedes-benz|sls": [
+   "coupe"
+  ],
+  "mercedes-benz|sprinter": [
+   "van"
+  ],
+  "mercury|cougar": [
+   "coupe",
+   "hatchback"
+  ],
+  "mercury|grand": [
+   "sedan"
+  ],
+  "mercury|marauder": [
+   "sedan"
+  ],
+  "mercury|mariner": [
+   "suv"
+  ],
+  "mercury|milan": [
+   "sedan"
+  ],
+  "mercury|montego": [
+   "sedan"
+  ],
+  "mercury|monterey": [
+   "minivan"
+  ],
+  "mercury|mountaineer": [
+   "suv"
+  ],
+  "mercury|mountnr": [],
+  "mercury|mystique": [
+   "sedan"
+  ],
+  "mercury|sable": [
+   "sedan",
+   "wagon"
+  ],
+  "mercury|villager": [
+   "minivan"
+  ],
+  "mini|cooper": [
+   "convertible",
+   "hatchback",
+   "wagon"
+  ],
+  "mitsubishi|3000gt": [
+   "hatchback"
+  ],
+  "mitsubishi|diamante": [
+   "sedan"
+  ],
+  "mitsubishi|eclipse": [
+   "convertible",
+   "hatchback"
+  ],
+  "mitsubishi|endeavor": [
+   "suv"
+  ],
+  "mitsubishi|galant": [
+   "sedan"
+  ],
+  "mitsubishi|imiev": [
+   "hatchback"
+  ],
+  "mitsubishi|lancer": [
+   "hatchback",
+   "sedan"
+  ],
+  "mitsubishi|mirage": [
+   "coupe",
+   "hatchback",
+   "sedan"
+  ],
+  "mitsubishi|montero": [
+   "suv"
+  ],
+  "mitsubishi|outlander": [
+   "suv"
+  ],
+  "mitsubishi|raider": [
+   "double cab",
+   "extended cab"
+  ],
+  "nissan|200sx": [
+   "coupe"
+  ],
+  "nissan|300zx": [
+   "hatchback"
+  ],
+  "nissan|350z": [
+   "convertible",
+   "coupe"
+  ],
+  "nissan|370z": [
+   "convertible",
+   "coupe"
+  ],
+  "nissan|altima": [
+   "coupe",
+   "sedan"
+  ],
+  "nissan|armada": [
+   "suv"
+  ],
+  "nissan|cube": [
+   "wagon"
+  ],
+  "nissan|frontier": [
+   "crew cab",
+   "extended cab",
+   "king cab",
+   "regular cab"
+  ],
+  "nissan|gtr": [
+   "coupe"
+  ],
+  "nissan|juke": [
+   "hatchback"
+  ],
+  "nissan|leaf": [
+   "hatchback"
+  ],
+  "nissan|maxima": [
+   "sedan"
+  ],
+  "nissan|murano": [
+   "suv"
+  ],
+  "nissan|nv": [
+   "van"
+  ],
+  "nissan|nv200": [
+   "minivan"
+  ],
+  "nissan|pathfind": [],
+  "nissan|pathfinder": [
+   "suv"
+  ],
+  "nissan|quest": [
+   "minivan"
+  ],
+  "nissan|rogue": [
+   "suv"
+  ],
+  "nissan|sentra": [
+   "sedan"
+  ],
+  "nissan|titan": [
+   "crew cab",
+   "king cab"
+  ],
+  "nissan|truck": [
+   "extended cab",
+   "regular cab"
+  ],
+  "nissan|versa": [
+   "hatchback",
+   "sedan"
+  ],
+  "nissan|xterra": [
+   "suv"
+  ],
+  "nissan|xtrail": [],
+  "oldsmobile|achieva": [
+   "sedan"
+  ],
+  "oldsmobile|alero": [
+   "coupe",
+   "sedan"
+  ],
+  "oldsmobile|aurora": [
+   "sedan"
+  ],
+  "oldsmobile|bravada": [
+   "suv"
+  ],
+  "oldsmobile|ciera": [],
+  "oldsmobile|cutlass": [
+   "sedan"
+  ],
+  "oldsmobile|eightyeight": [
+   "sedan"
+  ],
+  "oldsmobile|intrigue": [
+   "sedan"
+  ],
+  "oldsmobile|silhouette": [
+   "minivan"
+  ],
+  "plymouth|breeze": [
+   "sedan"
+  ],
+  "plymouth|grand": [],
+  "plymouth|neon": [
+   "sedan"
+  ],
+  "plymouth|prowler": [
+   "convertible"
+  ],
+  "plymouth|voyager": [],
+  "pontiac|aztek": [
+   "suv"
+  ],
+  "pontiac|bonneville": [
+   "sedan"
+  ],
+  "pontiac|firebird": [
+   "convertible",
+   "hatchback"
+  ],
+  "pontiac|g3": [
+   "hatchback"
+  ],
+  "pontiac|g5": [
+   "coupe"
+  ],
+  "pontiac|g6": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "pontiac|g8": [
+   "sedan"
+  ],
+  "pontiac|grand": [
+   "coupe",
+   "sedan"
+  ],
+  "pontiac|gto": [
+   "coupe"
+  ],
+  "pontiac|montana": [
+   "minivan"
+  ],
+  "pontiac|pursuit": [],
+  "pontiac|solstice": [
+   "convertible"
+  ],
+  "pontiac|sunfire": [
+   "convertible",
+   "coupe",
+   "sedan"
+  ],
+  "pontiac|torrent": [
+   "suv"
+  ],
+  "pontiac|vibe": [
+   "hatchback",
+   "wagon"
+  ],
+  "pontiac|wave": [],
+  "porsche|911": [
+   "convertible",
+   "coupe"
+  ],
+  "porsche|boxster": [
+   "convertible"
+  ],
+  "porsche|carrera": [],
+  "porsche|cayenne": [
+   "suv"
+  ],
+  "porsche|cayman": [
+   "coupe"
+  ],
+  "porsche|macan": [
+   "suv"
+  ],
+  "porsche|panamera": [
+   "sedan"
+  ],
+  "ram|1500": [
+   "crew cab",
+   "extended cab",
+   "mega cab",
+   "quad cab",
+   "regular cab"
+  ],
+  "ram|2500": [
+   "crew cab",
+   "mega cab",
+   "quad cab",
+   "regular cab"
+  ],
+  "ram|3500": [
+   "crew cab",
+   "mega cab",
+   "quad cab",
+   "regular cab"
+  ],
+  "ram|cv": [
+   "minivan"
+  ],
+  "ram|dakota": [
+   "crew cab",
+   "extended cab"
+  ],
+  "ram|promaster": [
+   "van"
+  ],
+  "rolls-royce|ghost": [
+   "sedan"
+  ],
+  "saab|92x": [
+   "wagon"
+  ],
+  "saab|93": [
+   "convertible",
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "saab|95": [
+   "sedan",
+   "wagon"
+  ],
+  "saab|97x": [
+   "suv"
+  ],
+  "saturn|astra": [
+   "hatchback"
+  ],
+  "saturn|aura": [
+   "sedan"
+  ],
+  "saturn|ion": [
+   "coupe",
+   "sedan"
+  ],
+  "saturn|l300": [
+   "sedan",
+   "wagon"
+  ],
+  "saturn|lseries": [
+   "sedan",
+   "wagon"
+  ],
+  "saturn|outlook": [
+   "suv"
+  ],
+  "saturn|relay": [
+   "minivan"
+  ],
+  "saturn|sky": [
+   "convertible"
+  ],
+  "saturn|sseries": [
+   "coupe",
+   "sedan",
+   "wagon"
+  ],
+  "saturn|vue": [
+   "suv"
+  ],
+  "scion|frs": [
+   "coupe"
+  ],
+  "scion|iq": [
+   "hatchback"
+  ],
+  "scion|tc": [
+   "hatchback"
+  ],
+  "scion|xa": [
+   "hatchback"
+  ],
+  "scion|xb": [
+   "wagon"
+  ],
+  "scion|xd": [
+   "hatchback"
+  ],
+  "smart|42c": [],
+  "smart|fortwo": [
+   "convertible",
+   "hatchback"
+  ],
+  "subaru|b9": [
+   "suv"
+  ],
+  "subaru|baja": [
+   "crew cab"
+  ],
+  "subaru|brz": [
+   "coupe"
+  ],
+  "subaru|forester": [
+   "suv",
+   "wagon"
+  ],
+  "subaru|impreza": [
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "subaru|legacy": [
+   "sedan",
+   "wagon"
+  ],
+  "subaru|outback": [
+   "sedan",
+   "wagon"
+  ],
+  "subaru|tribeca": [
+   "suv"
+  ],
+  "subaru|wrx": [
+   "sedan"
+  ],
+  "subaru|xv": [
+   "suv"
+  ],
+  "suzuki|aerio": [
+   "sedan",
+   "wagon"
+  ],
+  "suzuki|equator": [
+   "crew cab"
+  ],
+  "suzuki|esteem": [
+   "sedan"
+  ],
+  "suzuki|forenza": [
+   "sedan",
+   "wagon"
+  ],
+  "suzuki|grand": [
+   "suv"
+  ],
+  "suzuki|kizashi": [
+   "sedan"
+  ],
+  "suzuki|reno": [
+   "hatchback"
+  ],
+  "suzuki|sidekick": [
+   "suv"
+  ],
+  "suzuki|sx4": [
+   "hatchback",
+   "sedan"
+  ],
+  "suzuki|verona": [
+   "sedan"
+  ],
+  "suzuki|vitara": [
+   "suv"
+  ],
+  "suzuki|xl7": [
+   "suv"
+  ],
+  "tesla|models": [
+   "sedan"
+  ],
+  "toyota|4runner": [
+   "suv"
+  ],
+  "toyota|avalon": [
+   "sedan"
+  ],
+  "toyota|camry": [
+   "convertible",
+   "coupe",
+   "sedan",
+   "wagon"
+  ],
+  "toyota|celica": [
+   "convertible",
+   "coupe",
+   "hatchback"
+  ],
+  "toyota|corolla": [
+   "sedan",
+   "wagon"
+  ],
+  "toyota|echo": [
+   "coupe",
+   "sedan"
+  ],
+  "toyota|fj": [
+   "suv"
+  ],
+  "toyota|highlander": [
+   "suv"
+  ],
+  "toyota|land": [
+   "suv"
+  ],
+  "toyota|matrix": [
+   "hatchback",
+   "wagon"
+  ],
+  "toyota|mr2": [
+   "convertible"
+  ],
+  "toyota|pickup": [
+   "extended cab",
+   "regular cab"
+  ],
+  "toyota|prius": [
+   "hatchback",
+   "sedan",
+   "wagon"
+  ],
+  "toyota|rav4": [
+   "suv"
+  ],
+  "toyota|sequoia": [
+   "suv"
+  ],
+  "toyota|sienna": [
+   "minivan"
+  ],
+  "toyota|t100": [
+   "extended cab"
+  ],
+  "toyota|tacoma": [
+   "access cab",
+   "double cab",
+   "extended cab",
+   "regular cab",
+   "xtracab"
+  ],
+  "toyota|tercel": [
+   "coupe",
+   "sedan"
+  ],
+  "toyota|tundra": [
+   "access cab",
+   "crewmax cab",
+   "double cab",
+   "extended cab",
+   "regular cab"
+  ],
+  "toyota|venza": [
+   "wagon"
+  ],
+  "toyota|yaris": [
+   "hatchback",
+   "sedan"
+  ],
+  "volkswagen|beetle": [
+   "convertible",
+   "hatchback"
+  ],
+  "volkswagen|cabrio": [
+   "convertible"
+  ],
+  "volkswagen|cc": [
+   "sedan"
+  ],
+  "volkswagen|eos": [
+   "convertible"
+  ],
+  "volkswagen|eurovan": [
+   "minivan"
+  ],
+  "volkswagen|gli": [
+   "sedan"
+  ],
+  "volkswagen|golf": [
+   "hatchback"
+  ],
+  "volkswagen|gti": [
+   "hatchback"
+  ],
+  "volkswagen|jetta": [
+   "sedan",
+   "wagon"
+  ],
+  "volkswagen|new": [
+   "convertible",
+   "hatchback"
+  ],
+  "volkswagen|passat": [
+   "sedan",
+   "wagon"
+  ],
+  "volkswagen|phaeton": [
+   "sedan"
+  ],
+  "volkswagen|r32": [
+   "hatchback"
+  ],
+  "volkswagen|rabbit": [
+   "hatchback"
+  ],
+  "volkswagen|routan": [
+   "minivan"
+  ],
+  "volkswagen|tiguan": [
+   "suv"
+  ],
+  "volkswagen|touareg": [
+   "suv"
+  ],
+  "volvo|850": [
+   "sedan",
+   "wagon"
+  ],
+  "volvo|940": [
+   "sedan"
+  ],
+  "volvo|960": [
+   "sedan"
+  ],
+  "volvo|c30": [
+   "hatchback"
+  ],
+  "volvo|c70": [
+   "convertible",
+   "coupe"
+  ],
+  "volvo|s40": [
+   "sedan"
+  ],
+  "volvo|s60": [
+   "sedan"
+  ],
+  "volvo|s70": [
+   "sedan"
+  ],
+  "volvo|s80": [
+   "sedan"
+  ],
+  "volvo|s90": [
+   "sedan"
+  ],
+  "volvo|v40": [
+   "wagon"
+  ],
+  "volvo|v50": [
+   "wagon"
+  ],
+  "volvo|v60": [
+   "wagon"
+  ],
+  "volvo|v70": [
+   "wagon"
+  ],
+  "volvo|xc": [
+   "wagon"
+  ],
+  "volvo|xc60": [
+   "suv"
+  ],
+  "volvo|xc70": [
+   "wagon"
+  ],
+  "volvo|xc90": [
+   "suv"
+  ]
+ },
  "condition": {
   "scale_rule": "values above 5 are divided by 10; the result is a score from 1.0 to 5.0",
   "range": [
@@ -724,10 +2747,49 @@
   "holdout": 53073
  },
  "holdout_cutoff_date": "2015-06-09",
- "holdout_coverage_p25_p75": 0.4461,
- "holdout_share_below_p25": 0.3634,
- "holdout_share_above_p75": 0.1905,
- "holdout_crossed_predictions": 43,
+ "holdout_coverage_p25_p75": 0.4479,
+ "holdout_share_below_p25": 0.3652,
+ "holdout_share_above_p75": 0.1869,
+ "holdout_crossed_predictions": 69,
+ "holdout_by_inputs": {
+  "both_known": {
+   "coverage_p25_p75": 0.4479,
+   "mean_pinball_loss": 1167.0,
+   "share_below_p25": 0.3652,
+   "share_above_p75": 0.1869,
+   "crossed_predictions": 69
+  },
+  "body_only": {
+   "coverage_p25_p75": 0.4487,
+   "mean_pinball_loss": 1174.1,
+   "share_below_p25": 0.3661,
+   "share_above_p75": 0.1852,
+   "crossed_predictions": 63
+  },
+  "transmission_only": {
+   "coverage_p25_p75": 0.4456,
+   "mean_pinball_loss": 1229.3,
+   "share_below_p25": 0.3628,
+   "share_above_p75": 0.1916,
+   "crossed_predictions": 52
+  },
+  "neither": {
+   "coverage_p25_p75": 0.4463,
+   "mean_pinball_loss": 1236.8,
+   "share_below_p25": 0.3637,
+   "share_above_p75": 0.1901,
+   "crossed_predictions": 46
+  }
+ },
+ "optional_inputs": {
+  "names": [
+   "body",
+   "transmission"
+  ],
+  "hidden_share_in_training": 0.5,
+  "seed": 7,
+  "unknown": "left missing, never guessed"
+ },
  "support": {
   "min_sales": 20,
   "age_window": 1,

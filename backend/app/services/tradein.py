@@ -13,8 +13,9 @@ which falls back to a simple share of #5's private-sale range when the model has
 similar sales, or when its Excellent range isn't below the private one. It also keeps a
 worse condition word from ever getting a higher estimate than a better one.
 
-The model doesn't use body type or transmission, although #27 lists them: the app doesn't
-send them, and filling them in made held-out error worse.
+Body type and transmission are optional. Pass real values when they're known; an unknown
+one is left missing and never guessed from the make and model (guesses made held-out
+error worse). Training hides each of them in half the rows, so the model copes without.
 """
 
 from __future__ import annotations
@@ -39,7 +40,7 @@ except ModuleNotFoundError as exc:
     sys.path.append(str(Path(__file__).resolve().parents[3]))
     from ml.pipeline.normalize import model_key, normalize_make
 
-CATEGORICAL = ["make", "model"]
+CATEGORICAL = ["make", "model", "body", "transmission"]
 NUMERIC = ["age_at_sale", "odometer_km", "condition"]
 FEATURES = CATEGORICAL + NUMERIC  # the model's column order
 AS_OF_YEAR = 2026  # serving prices every car as of this year
@@ -96,6 +97,75 @@ def trade_in_names(make: str, model: str) -> tuple[str, str]:
     elif make_name == "lexus" and (match := LEXUS_TRIM.match(text)):
         return make_name, match.group(1)
     return make_name, model_key(text)
+
+
+# Body styles the training sales use. Pickups are recorded by cab style.
+BODY_TYPES = ("sedan", "suv", "hatchback", "minivan", "coupe", "wagon", "convertible", "van")
+CAB_STYLES = (
+    "crew cab", "supercrew", "supercab", "regular cab", "extended cab", "quad cab", "double cab",
+    "crewmax cab", "king cab", "access cab", "club cab", "mega cab", "xtracab", "cab plus", "cab plus 4",
+)
+# Other names for those styles, including NHTSA vPIC's "Body Class" values (#4's VIN decode).
+BODY_ALIASES = {
+    "sedan/saloon": "sedan",
+    "hatchback/liftback/notchback": "hatchback",
+    "convertible/cabriolet": "convertible", "roadster": "convertible",
+    "crossover utility vehicle [cuv]": "suv",
+    "sport utility vehicle [suv]/multipurpose vehicle [mpv]": "suv",
+    "sport utility vehicle (suv)/multi-purpose vehicle (mpv)": "suv",
+    "mini-van": "minivan", "mini van": "minivan", "cargo van": "van", "koup": "coupe",
+    "regular-cab": "regular cab", "super crew": "supercrew", "super cab": "supercab",
+    "crewmax": "crewmax cab",
+}
+
+
+def normalize_body(text: str | None) -> str | None:
+    """A body style as the training data names it, or None for unknown.
+
+    Never guesses: "Pickup" or "Truck" alone doesn't say which cab, so it's unknown.
+    """
+    if not isinstance(text, str):
+        return None
+    body = " ".join(text.lower().split())
+    body = body.removesuffix(" pickup")  # "Crew Cab Pickup"
+    body = BODY_ALIASES.get(body, body)
+    if body in BODY_TYPES or body in CAB_STYLES:
+        return body
+    # Brand-specific names end in the plain style: "g sedan", "cts wagon", "e-series van".
+    last = body.rsplit(" ", 1)[-1]
+    return last if " " in body and last in BODY_TYPES else None
+
+
+def normalize_transmission(text: str | None) -> str | None:
+    """"automatic", "manual" or None for unknown.
+
+    CVTs count as automatic. Semi-automatic, automated manual and dual-clutch gearboxes
+    could be listed either way, so they're unknown, as is "non-automatic" and any text
+    naming both or neither.
+    """
+    if not isinstance(text, str):
+        return None
+    value = " ".join(text.lower().split())
+    if "automated manual" in value or "dual-clutch" in value or "dual clutch" in value:
+        return None
+    if re.search(r"\b(?:semi|non)\b", value):
+        return None
+    automatic = "automatic" in value or "continuously variable" in value or value in ("auto", "cvt")
+    manual = "manual" in value
+    if automatic == manual:
+        return None
+    return "automatic" if automatic else "manual"
+
+
+def body_seen_for_model(df: pd.DataFrame, bodies_by_model: dict[str, list[str]]) -> pd.DataFrame:
+    """df with any body its model never sold as, in training, made unknown.
+
+    A "crew cab" Focus is a mistake somewhere, and the model's answer for a combination it
+    never saw isn't worth trusting. df already holds normalized names.
+    """
+    seen = [body in bodies_by_model.get(f"{make}|{model}", ())
+            for make, model, body in zip(df["make"], df["model"], df["body"])]
+    return df.assign(body=df["body"].where(pd.Series(seen, index=df.index), None))
 
 
 def encode(df: pd.DataFrame, categories: dict[str, list[str]]) -> pd.DataFrame:
@@ -186,21 +256,22 @@ class TradeInEstimate(NamedTuple):
 
 
 def _ordered_model_range(year: int, make: str, model: str, odometer_km: int, score: float,
-                         models_dir: Path) -> tuple[int, int]:
+                         **inputs) -> tuple[int, int]:
     """The model's range at score, capped by its range for every better condition word.
 
     The boosters aren't forced to rise with condition (LightGBM can't constrain a quantile
     model), so this is what keeps the words in order. Each end takes the lowest value among
     this score and the better words' scores; low stays below high.
     """
-    labels = load(models_dir)[1]["condition"]["app_labels"].values()
+    labels = load(inputs["models_dir"])[1]["condition"]["app_labels"].values()
     scores = {score, *(float(s) for s in labels if s > score)}
-    ranges = [predict_tradein(year, make, model, odometer_km, s, models_dir=models_dir) for s in scores]
+    ranges = [predict_tradein(year, make, model, odometer_km, s, **inputs) for s in scores]
     return min(low for low, _ in ranges), min(high for _, high in ranges)
 
 
 def trade_in_estimate(year: int, make: str, model: str, odometer_km: int, condition_label: str,
                       private_p25: int, private_p75: int, *,
+                      body: str | None = None, transmission: str | None = None,
                       models_dir: Path = MODELS_DIR) -> TradeInEstimate:
     """The trade-in range for the report (#9), given #5's private P25 and P75.
 
@@ -210,6 +281,9 @@ def trade_in_estimate(year: int, make: str, model: str, odometer_km: int, condit
     on the condition asked about, so one car gets the same source for every word. For the
     same car and private range, a worse word never gets a higher estimate. The placeholder
     ignores condition. Only a "model" source may be presented as the trade-in model's.
+
+    body and transmission are optional, as in predict_tradein(). The placeholder ignores
+    them too, because #5's private-sale range doesn't use them.
     """
     meta = load(models_dir)[1]
     assumed = str(condition_label).strip().lower() == NOT_GRADED.lower()
@@ -220,20 +294,24 @@ def trade_in_estimate(year: int, make: str, model: str, odometer_km: int, condit
         best = max(meta["condition"]["app_labels"].values())
         # No word's capped range is above the best word's, so if this one is below the
         # private range, they all are.
-        best_low, best_high = predict_tradein(year, make, model, odometer_km, best, models_dir=models_dir)
+        inputs = {"body": body, "transmission": transmission, "models_dir": models_dir}
+        best_low, best_high = predict_tradein(year, make, model, odometer_km, best, **inputs)
         if best_low < private_p25 and best_high < private_p75:
-            low, high = _ordered_model_range(year, make, model, odometer_km, score, models_dir)
+            low, high = _ordered_model_range(year, make, model, odometer_km, score, **inputs)
             return TradeInEstimate(low, high, "model", None, assumed)
         reason = "overlaps_private"
     return TradeInEstimate(*placeholder_range(private_p25, private_p75), "placeholder", reason, assumed)
 
 
 def predict_tradein(year: int, make: str, model: str, odometer_km: int, condition: float,
-                    *, models_dir: Path = MODELS_DIR) -> tuple[int, int]:
+                    *, body: str | None = None, transmission: str | None = None,
+                    models_dir: Path = MODELS_DIR) -> tuple[int, int]:
     """(low, high) trade-in price in 2026 CAD, each a multiple of $100, low below high.
 
     condition is a score from 1.0 (worst) to 5.0 (best). condition_from_label() turns the
-    app's word into a score.
+    app's word into a score. body and transmission are this car's real values, as typed or
+    as NHTSA names them; leave them out, or pass "", when unknown. Names the model doesn't
+    recognise count as unknown, and so does a body this model never sold as in training.
     """
     if not CONDITION_RANGE[0] <= condition <= CONDITION_RANGE[1]:
         raise ValueError(f"condition must be from {CONDITION_RANGE[0]} to {CONDITION_RANGE[1]}.")
@@ -244,11 +322,13 @@ def predict_tradein(year: int, make: str, model: str, odometer_km: int, conditio
     row = pd.DataFrame([{
         "make": make_name,
         "model": model_name,
+        "body": normalize_body(body),
+        "transmission": normalize_transmission(transmission),
         "age_at_sale": _serving_age(meta, year),
         "odometer_km": odometer_km,
         "condition": condition,
     }])
-    features = encode(row, meta["categories"])
+    features = encode(body_seen_for_model(row, meta["bodies_by_model"]), meta["categories"])
     low, high = sorted(float(boosters[key].predict(features)[0]) for key in ("p25", "p75"))
     low_rounded = max(_round_hundred(low), 100)
     return low_rounded, max(_round_hundred(high), low_rounded + 100)
