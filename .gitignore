@@ -25,6 +25,13 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+*.xcscmblueprint
+*.xccheckout
+
 # Python
 __pycache__/
 *.py[cod]
