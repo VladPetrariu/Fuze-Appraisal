@@ -13,7 +13,18 @@ MAKE_ALIASES = {
     "vw": "volkswagen",
     "mercedes": "mercedes-benz",
     "rover": "land rover",  # the dataset's name for Land Rover
+    # The dataset hyphenates these; people often type a space.
+    "mercedes benz": "mercedes-benz",
+    "alfa romeo": "alfa-romeo",
+    "aston martin": "aston-martin",
+    "harley davidson": "harley-davidson",
 }
+
+# Names often written with a space, which the first-word rule would cut to
+# "f", "cx", "rav", "cr" or "hr". Only these exact pairs are joined.
+SPACED_MODEL = re.compile(
+    r"^(f (?:150|250|350|450|550)|cx (?:3|30|5|50|7|9|90)|rav 4|cr v|hr v)\b"
+)
 
 # Models whose first word alone would collide with, or lose, another model.
 MODEL_OVERRIDES = (
@@ -47,6 +58,7 @@ def model_key(text: str) -> str:
     model = _clean(text)
     if not model:
         return ""
+    model = SPACED_MODEL.sub(lambda match: match.group(1).replace(" ", ""), model)
     for name in MODEL_OVERRIDES:
         # Match whole words only, so "model sport" is not read as "model s".
         if model == name or model.startswith(name + " "):
