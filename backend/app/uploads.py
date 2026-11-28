@@ -9,18 +9,20 @@ keep every accepted upload in RAM:
 - UploadSizeLimit reads a limited route's body into memory and refuses it once it passes the
   route's limit, so an oversized upload is never parsed or spooled.
 
-A new upload route (for example #9's photos) gets the same protection by adding its path to
-BODY_LIMITS.
+Each upload route (the listing screenshots, #9's walk-around photos) has its path in
+BODY_LIMITS. A new one gets the same protection by adding its path there.
 """
 
 from starlette.formparsers import MultiPartParser
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .errors import error_response
-from .services import listing
+from .services import condition, listing
 
 # The multipart framing (boundaries and part headers) around a file is well under 64 KB.
 FRAMING_BYTES = 64 * 1024
+# Room for the appraisal's `check` field: Starlette's own cap on a plain form field.
+CHECK_FIELD_BYTES = 1024 * 1024
 
 # Each limited route maps to (largest body in bytes, message for a body over the limit).
 # The file-size limits themselves are checked again in the route, after parsing.
@@ -28,6 +30,10 @@ BODY_LIMITS: dict[str, tuple[int, str]] = {
     "/v1/listing/read": (
         listing.MAX_SCREENSHOTS * listing.MAX_IMAGE_BYTES + FRAMING_BYTES,
         listing.INVALID_SCREENSHOT,
+    ),
+    "/v1/appraisal": (
+        condition.MAX_PHOTOS * condition.MAX_PHOTO_BYTES + CHECK_FIELD_BYTES + FRAMING_BYTES,
+        condition.INVALID_PHOTO,
     ),
 }
 

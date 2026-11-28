@@ -79,9 +79,11 @@ class CheckItem(BaseModel):
 class RedFlag(BaseModel):
     title: str
     detail: str
-    photoKilometres: int
-    repricedLow: int
-    repricedHigh: int
+    # The odometer red flag's photo reading and the range repriced at it. Null for a VIN red
+    # flag, which has no photo reading; the app hides that price row then.
+    photoKilometres: int | None = None
+    repricedLow: int | None = None
+    repricedHigh: int | None = None
 
 
 class InspectionStep(BaseModel):
