@@ -46,8 +46,10 @@ jobs:
             exit 0
           fi
 
-          files="$(git diff --name-only "$BASE" "$HEAD")"
-          echo "Changed files ($BASE..$HEAD):"
+          # Three dots: only what HEAD changed since it split off from BASE. With two dots, a pull
+          # request would also count everything merged into main after the branch was made.
+          files="$(git diff --name-only "$BASE...$HEAD")"
+          echo "Changed files ($BASE...$HEAD):"
           echo "$files"
 
           backend=false
