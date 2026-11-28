@@ -7,14 +7,14 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		5B3F00000000000000000001 /* Hindsight.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hindsight.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		5B3F00000000000000000010 /* Hindsight.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Hindsight.entitlements; sourceTree = "<group>"; };
+		5B3F00000000000000000001 /* FuzeAppraisals.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FuzeAppraisals.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5B3F00000000000000000010 /* FuzeAppraisals.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FuzeAppraisals.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		5B3F00000000000000000002 /* Hindsight */ = {
+		5B3F00000000000000000002 /* FuzeAppraisals */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Hindsight;
+			path = FuzeAppraisals;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -33,8 +33,8 @@
 		5B3F00000000000000000004 = {
 			isa = PBXGroup;
 			children = (
-				5B3F00000000000000000010 /* Hindsight.entitlements */,
-				5B3F00000000000000000002 /* Hindsight */,
+				5B3F00000000000000000010 /* FuzeAppraisals.entitlements */,
+				5B3F00000000000000000002 /* FuzeAppraisals */,
 				5B3F00000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -42,7 +42,7 @@
 		5B3F00000000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				5B3F00000000000000000001 /* Hindsight.app */,
+				5B3F00000000000000000001 /* FuzeAppraisals.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -50,9 +50,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		5B3F00000000000000000006 /* Hindsight */ = {
+		5B3F00000000000000000006 /* FuzeAppraisals */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 5B3F00000000000000000007 /* Build configuration list for PBXNativeTarget "Hindsight" */;
+			buildConfigurationList = 5B3F00000000000000000007 /* Build configuration list for PBXNativeTarget "FuzeAppraisals" */;
 			buildPhases = (
 				5B3F00000000000000000008 /* Sources */,
 				5B3F00000000000000000003 /* Frameworks */,
@@ -63,13 +63,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				5B3F00000000000000000002 /* Hindsight */,
+				5B3F00000000000000000002 /* FuzeAppraisals */,
 			);
-			name = Hindsight;
+			name = FuzeAppraisals;
 			packageProductDependencies = (
 			);
-			productName = Hindsight;
-			productReference = 5B3F00000000000000000001 /* Hindsight.app */;
+			productName = FuzeAppraisals;
+			productReference = 5B3F00000000000000000001 /* FuzeAppraisals.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -87,7 +87,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 5B3F0000000000000000000B /* Build configuration list for PBXProject "Hindsight" */;
+			buildConfigurationList = 5B3F0000000000000000000B /* Build configuration list for PBXProject "FuzeAppraisals" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -101,7 +101,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				5B3F00000000000000000006 /* Hindsight */,
+				5B3F00000000000000000006 /* FuzeAppraisals */,
 			);
 		};
 /* End PBXProject section */
@@ -193,15 +193,15 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Hindsight.entitlements;
+				CODE_SIGN_ENTITLEMENTS = FuzeAppraisals.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 6WKUD776Z5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Hindsight;
+				INFOPLIST_KEY_CFBundleDisplayName = "Fuze Appraisals";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Hindsight uses the camera to scan the VIN and take the walk-around photos.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Fuze Appraisals uses the camera to scan the VIN and take the walk-around photos.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -211,7 +211,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = ca.bchacks.hindsight;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.bchacks.fuzeappraisals;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -228,15 +228,15 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Hindsight.entitlements;
+				CODE_SIGN_ENTITLEMENTS = FuzeAppraisals.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 6WKUD776Z5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Hindsight;
+				INFOPLIST_KEY_CFBundleDisplayName = "Fuze Appraisals";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Hindsight uses the camera to scan the VIN and take the walk-around photos.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Fuze Appraisals uses the camera to scan the VIN and take the walk-around photos.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -246,7 +246,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = ca.bchacks.hindsight;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.bchacks.fuzeappraisals;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -261,7 +261,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		5B3F00000000000000000007 /* Build configuration list for PBXNativeTarget "Hindsight" */ = {
+		5B3F00000000000000000007 /* Build configuration list for PBXNativeTarget "FuzeAppraisals" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				5B3F0000000000000000000E /* Debug */,
@@ -270,7 +270,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		5B3F0000000000000000000B /* Build configuration list for PBXProject "Hindsight" */ = {
+		5B3F0000000000000000000B /* Build configuration list for PBXProject "FuzeAppraisals" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				5B3F0000000000000000000C /* Debug */,

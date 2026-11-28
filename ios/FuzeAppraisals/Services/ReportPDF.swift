@@ -12,7 +12,7 @@ enum ReportPDF {
             .environment(\.colorScheme, .light)
         let renderer = ImageRenderer(content: page)
         let name = check.listing.title.isEmpty ? "car" : check.listing.title
-        let url = URL.temporaryDirectory.appending(path: "Hindsight report, \(name).pdf")
+        let url = URL.temporaryDirectory.appending(path: "Fuze Appraisals report, \(name).pdf")
         var didRender = false
         renderer.render { size, draw in
             var mediaBox = CGRect(origin: .zero, size: size)
@@ -45,13 +45,9 @@ struct ReportPDFPage: View {
             if let report = check.report, let precheck = check.precheck, let asking = check.listing.askingPrice {
                 hero(report: report, precheck: precheck, asking: asking)
                 PriceBar(range: precheck.range, asking: asking, offer: report.offer, labelsMarkers: true, animated: false)
-                    .padding(.top, 20)
-                Rectangle().fill(rule).frame(height: 1).padding(.top, 20)
+                    .padding(.top, 16)
+                Rectangle().fill(rule).frame(height: 1).padding(.top, 16)
                 details(report: report, precheck: precheck)
-                Text("Same money, other cars")
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
-                    .padding(.top, 20)
-                Text(report.similarCars.joined(separator: " · ")).font(.system(size: 11.5)).padding(.top, 6)
             }
 
             Spacer(minLength: 0)
@@ -65,7 +61,7 @@ struct ReportPDFPage: View {
         HStack {
             HStack(spacing: 8) {
                 AppIconMark(size: 24)
-                Text("Hindsight").font(.system(size: 15, weight: .semibold, design: .serif))
+                Text("Fuze Appraisals").font(.system(size: 15, weight: .semibold, design: .serif))
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
@@ -84,7 +80,7 @@ struct ReportPDFPage: View {
                     .font(.system(size: 10.5, weight: .semibold))
                     .foregroundStyle(report.redFlag == nil ? Theme.textSecondary : Theme.badText)
                 Text(report.offer.map(Format.dollars) ?? "Hold your offer")
-                    .font(.system(size: report.offer == nil ? 32 : 56, weight: .semibold, design: .serif))
+                    .font(.system(size: report.offer == nil ? 30 : 50, weight: .semibold, design: .serif))
                     .monospacedDigit()
                 Text("Asking \(Format.dollars(asking)) · \(precheck.verdict(for: asking).label)")
                     .font(.system(size: 11))
@@ -100,11 +96,11 @@ struct ReportPDFPage: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .padding(.top, 20)
+        .padding(.top, 16)
     }
 
     private func details(report: Report, precheck: Precheck) -> some View {
-        HStack(alignment: .top, spacing: 36) {
+        HStack(alignment: .top, spacing: 28) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Checks").font(.system(size: 16, weight: .semibold, design: .serif)).padding(.bottom, 4)
                 ForEach(report.checks) { item in
@@ -115,6 +111,7 @@ struct ReportPDFPage: View {
                             .frame(width: 14)
                             .padding(.top, 2)
                         Text("\(Text(item.title).fontWeight(.semibold)). \(item.detail)")
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .font(.system(size: 11.5))
                     .padding(.vertical, 6)
@@ -122,27 +119,53 @@ struct ReportPDFPage: View {
                 if let flag = report.redFlag {
                     Text(flag.detail).font(.system(size: 11.5)).foregroundStyle(Theme.badText).padding(.top, 4)
                 }
+                Text("Same money, other cars")
+                    .font(.system(size: 16, weight: .semibold, design: .serif))
+                    .padding(.top, 16)
+                    .padding(.bottom, 4)
+                ForEach(report.similarCars, id: \.self) { car in
+                    Text(car).font(.system(size: 11.5)).padding(.vertical, 2)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(width: 196, alignment: .leading)
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("What owners report").font(.system(size: 16, weight: .semibold, design: .serif)).padding(.bottom, -4)
-                if let complaints = precheck.complaints {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("How to inspect this car").font(.system(size: 16, weight: .semibold, design: .serif)).padding(.bottom, 4)
+                let steps = Array((report.inspectionGuide ?? []).prefix(5))
+                if steps.isEmpty, let complaints = precheck.complaints {
                     Text("\(Text("\(Format.number(complaints.total)) owner complaints").fontWeight(.semibold)) about the \(check.listing.shortTitle), \(Format.number(complaints.topAreaCount)) of them about the \(complaints.topArea).")
-                } else {
-                    Text("\(Text("No complaint records found.").fontWeight(.semibold)) That can mean missing records.")
+                        .font(.system(size: 11.5))
                 }
-                if let testDrive = precheck.testDrive.first {
-                    Text("\(Text("On the test drive:").fontWeight(.semibold)) \(testDrive)")
-                }
-                if let question = precheck.questions.first {
-                    Text("\(Text("Ask the seller:").fontWeight(.semibold)) \(question)")
+                ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                    HStack(alignment: .top, spacing: 8) {
+                        Text("\(index + 1)")
+                            .font(.system(size: 9.5, weight: .bold))
+                            .foregroundStyle(Theme.accentText)
+                            .frame(width: 16, height: 16)
+                            .background(Theme.accentSoft, in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            stepText(step)
+                                .font(.system(size: 10.5))
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(step.reason)
+                                .font(.system(size: 9))
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(.vertical, 3)
                 }
             }
-            .font(.system(size: 11.5))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.top, 18)
+        .padding(.top, 14)
+    }
+
+    /// "Title. Detail", with the title in bold.
+    private func stepText(_ step: InspectionStep) -> Text {
+        step.detail.isEmpty
+            ? Text(step.title).fontWeight(.semibold)
+            : Text("\(Text(step.title).fontWeight(.semibold)). \(step.detail)")
     }
 
     private func pdfRow(_ label: String, _ value: String, last: Bool = false) -> some View {

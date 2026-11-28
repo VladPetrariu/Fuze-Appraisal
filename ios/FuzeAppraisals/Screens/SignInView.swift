@@ -11,9 +11,11 @@ struct SignInView: View {
             Spacer()
             VStack(spacing: 0) {
                 AppIconMark(size: 96)
-                Text("Hindsight")
-                    .font(Theme.serif(44, relativeTo: .largeTitle))
+                Text("Fuze Appraisals")
+                    .font(Theme.serif(38, relativeTo: .largeTitle))
                     .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .padding(.top, 24)
                 Text("Other owners' hindsight, before you buy.")
                     .font(.body)

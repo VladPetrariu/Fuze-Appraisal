@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Hindsight helps someone buying a used car from a stranger: is the price fair,
+/// Fuze Appraisals helps someone buying a used car from a stranger: is the price fair,
 /// what breaks on this model, and what should they offer?
 @main
-struct HindsightApp: App {
+struct FuzeAppraisalsApp: App {
     @State private var session = Session()
     @State private var store = CheckStore()
 

@@ -121,6 +121,26 @@ struct RedFlag: Codable, Equatable {
     var repricedHigh: Int
 }
 
+/// One thing to check in person, and why it's on the list.
+struct InspectionStep: Codable, Equatable, Identifiable {
+    enum Source: String, Codable {
+        /// What owners of this model complain about.
+        case model
+        /// Something the walk-around photos showed.
+        case photos
+        /// Recall records.
+        case recall
+        /// Worth doing on any used car.
+        case standard
+    }
+
+    var id = UUID()
+    var source: Source
+    var title: String
+    var detail: String
+    var reason: String
+}
+
 /// The verdict at the end of a check.
 struct Report: Codable, Equatable {
     /// Nil when a red flag means the buyer should hold their offer.
@@ -133,6 +153,9 @@ struct Report: Codable, Equatable {
     var checks: [CheckItem]
     var similarCars: [String]
     var redFlag: RedFlag?
+    /// What to check in person, most important first: anything the photos showed, then this
+    /// model's known problems, recalls and standard checks. Optional so older saved reports load.
+    var inspectionGuide: [InspectionStep]?
 }
 
 /// One car someone is looking at, from the listing to the report.
