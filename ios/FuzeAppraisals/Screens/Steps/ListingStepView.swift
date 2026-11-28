@@ -5,6 +5,7 @@ import SwiftUI
 struct ListingStepView: View {
     let service: any AppraisalService
     let onClose: () -> Void
+    let onSignIn: () -> Void
     let onRead: (ListingDetails) -> Void
     let onTypeInstead: () -> Void
 
@@ -18,23 +19,40 @@ struct ListingStepView: View {
     var body: some View {
         VStack(spacing: 0) {
             StepHeader(step: 1, showsBack: false, onBack: {}, onClose: onClose)
-            VStack(alignment: .leading, spacing: 0) {
-                StepTitle(
-                    title: "Start with the listing",
-                    subtitle: "Screenshot the ad on Marketplace or Craigslist. The app reads the car, price and kilometres from it."
-                )
-                Button { showingPicker = true } label: { dropArea }
-                    .buttonStyle(PressableStyle())
-                    .padding(.top, 28)
-                    .accessibilityLabel(screenshot == nil ? "Add a screenshot of the ad" : "Choose a different screenshot")
-                Button("Type the details instead", action: onTypeInstead)
-                    .font(.headline)
-                    .foregroundStyle(Theme.accentText)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .padding(.top, 12)
-                Spacer(minLength: 0)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        StepTitle(
+                            title: "Start with the listing",
+                            subtitle: "Screenshot the ad on Marketplace or Craigslist. The app reads the car, price and kilometres from it."
+                        )
+                        Button { showingPicker = true } label: { dropArea }
+                            .buttonStyle(PressableStyle())
+                            .padding(.top, 28)
+                            .disabled(isReading)
+                            .accessibilityLabel(screenshot == nil ? "Add a screenshot of the ad" : "Choose a different screenshot")
+                        if let error {
+                            ErrorBox(error: error)
+                                .padding(.top, 16)
+                                .id("listing-error")
+                        } else {
+                            Button("Type the details instead", action: onTypeInstead)
+                                .font(.headline)
+                                .foregroundStyle(Theme.accentText)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .padding(.top, 12)
+                                .disabled(isReading)
+                        }
+                    }
+                    .padding(.horizontal, Theme.margin)
+                    .padding(.bottom, 16)
+                }
+                .onChange(of: error) {
+                    if error != nil {
+                        withAnimation { scroll.scrollTo("listing-error", anchor: .bottom) }
+                    }
+                }
             }
-            .padding(.horizontal, Theme.margin)
         }
         .background(Theme.background.ignoresSafeArea())
         .photosPicker(isPresented: $showingPicker, selection: $selection, matching: .images)
@@ -42,15 +60,20 @@ struct ListingStepView: View {
             Task { await load(item) }
         }
         .pinnedAction {
-            if screenshot == nil {
+            if let error {
+                AppraisalRecoveryButtons(
+                    error: error, onRetry: retry, onSignIn: onSignIn,
+                    onAcknowledge: { self.error = nil }, onTypeInstead: onTypeInstead,
+                    onChooseAnother: { showingPicker = true }
+                )
+            } else if screenshot == nil {
                 PrimaryButton(title: "Choose screenshot") { showingPicker = true }
             } else {
                 PrimaryButton(title: isReading ? "Reading the ad" : "Continue", isBusy: isReading) {
-                    Task { await read() }
+                    retry()
                 }
             }
         }
-        .failureAlert("Couldn't read the ad", error: $error)
     }
 
     private var dropArea: some View {
@@ -87,10 +110,17 @@ struct ListingStepView: View {
         guard let data = try? await item?.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
         screenshotData = data
         screenshot = image
+        error = nil
+    }
+
+    private func retry() {
+        Task { await read() }
     }
 
     /// Reads the ad, then shows the Details step. On a failure the screenshot stays on screen.
     private func read() async {
+        guard !isReading else { return }
+        error = nil
         isReading = true
         do {
             let details = try await service.readListing(screenshot: screenshotData ?? Data())

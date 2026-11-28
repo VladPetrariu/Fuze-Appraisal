@@ -1,30 +1,4 @@
-import SwiftUI
-
-// Plain alerts for a call that failed, until #18 replaces them with designed error states.
-
-extension View {
-    /// Shows `title` and what went wrong while `error` holds a value. Dismissing clears it.
-    func failureAlert<Actions: View>(
-        _ title: String,
-        error: Binding<AppraisalError?>,
-        @ViewBuilder actions: @escaping () -> Actions
-    ) -> some View {
-        alert(
-            title,
-            isPresented: Binding(get: { error.wrappedValue != nil }, set: { if !$0 { error.wrappedValue = nil } }),
-            presenting: error.wrappedValue
-        ) { _ in
-            actions()
-        } message: { failure in
-            Text(failure.plainDescription)
-        }
-    }
-
-    /// The same alert with one OK button.
-    func failureAlert(_ title: String, error: Binding<AppraisalError?>) -> some View {
-        failureAlert(title, error: error) { Button("OK", role: .cancel) {} }
-    }
-}
+import Foundation
 
 extension AppraisalError {
     /// Any thrown error as an `AppraisalError`; anything else becomes `.server` with the system's

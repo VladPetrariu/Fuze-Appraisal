@@ -6,10 +6,12 @@ struct CheckingView: View {
     let check: CarCheck
     let service: any AppraisalService
     let onClose: () -> Void
+    let onSignIn: () -> Void
     let onDone: (Report) -> Void
 
     @State private var completed = 0
     @State private var attempt = 0
+    @State private var isTakingLonger = false
     @State private var error: AppraisalError?
 
     var body: some View {
@@ -24,34 +26,38 @@ struct CheckingView: View {
             }
             .padding(.trailing, -28)
 
-            Spacer()
-            GhostStack(scale: 0.5).padding(.bottom, 28)
-            Text("Checking your car").font(Theme.stepTitle).foregroundStyle(Theme.textPrimary)
-            Text(check.listing.title).font(.subheadline).foregroundStyle(Theme.textSecondary).padding(.top, 6)
-
-            VStack(alignment: .leading, spacing: 16) {
-                ForEach(lines.indices, id: \.self) { line($0) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    GhostStack(scale: 0.5).padding(.bottom, 28)
+                    Text("Checking your car").font(Theme.stepTitle).foregroundStyle(Theme.textPrimary)
+                    Text(check.listing.title).font(.subheadline).foregroundStyle(Theme.textSecondary).padding(.top, 6)
+                    VStack(alignment: .leading, spacing: 16) {
+                        ForEach(lines.indices, id: \.self) { line($0) }
+                    }
+                    .padding(.top, 28)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 8)
             }
-            .padding(.top, 28)
-
-            Spacer()
-            Text("Usually under a minute.")
-                .font(.footnote)
-                .foregroundStyle(Theme.textSecondary)
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, 8)
+            if let error {
+                ErrorBox(error: error)
+                AppraisalRecoveryButtons(
+                    error: error, onRetry: retry, onSignIn: onSignIn,
+                    onAcknowledge: onClose, onClose: onClose
+                )
+                .padding(.top, 12)
+            } else {
+                Text(isTakingLonger ? "Still working. This one is taking longer than usual." : "Usually under a minute.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity)
+            }
         }
         .padding(.horizontal, 32)
+        .padding(.bottom, 8)
         .background(Theme.background.ignoresSafeArea())
         .task(id: attempt) { await run() }
         .sensoryFeedback(.impact(weight: .light), trigger: completed)
-        .failureAlert("Couldn't finish the report", error: $error) {
-            Button("Close and save", action: onClose)
-            Button("Try again") {
-                completed = 0
-                attempt += 1
-            }
-        }
     }
 
     /// Each line reads "Checking…" while it runs and "Checked" once it's done.
@@ -79,7 +85,7 @@ struct CheckingView: View {
 
     private func text(for index: Int) -> String {
         if index < completed { return lines[index].done }
-        if index == completed { return lines[index].doing + "…" }
+        if index == completed, error == nil { return lines[index].doing + "…" }
         return lines[index].doing
     }
 
@@ -94,7 +100,7 @@ struct CheckingView: View {
                         .frame(width: 22, height: 22)
                         .background(Theme.goodBackground, in: Circle())
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
-                } else if index == completed {
+                } else if index == completed, error == nil {
                     ProgressView().controlSize(.small).tint(Theme.accentFill).frame(width: 22, height: 22)
                 } else {
                     Circle().strokeBorder(Theme.ghostOutline, lineWidth: 2).frame(width: 22, height: 22)
@@ -108,21 +114,44 @@ struct CheckingView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Ticks the lines off while the report is made; the last line waits for the real answer.
-    /// On a failure the screen stays put and the alert offers to try again.
+    private func retry() {
+        completed = 0
+        error = nil
+        isTakingLonger = false
+        attempt += 1
+    }
+
+    /// The progress lines have their own cadence. Only the service can finish the report.
     private func run() async {
-        async let report = service.appraise(check, photos: PhotoStore.allData(checkID: check.id))
-        for index in 0..<(lines.count - 1) {
-            try? await Task.sleep(for: .milliseconds(650))
-            withAnimation(.spring(duration: 0.3)) { completed = index + 1 }
+        let progress = Task { @MainActor in
+            for index in 0..<(lines.count - 1) {
+                try await Task.sleep(for: .milliseconds(650))
+                try Task.checkCancellation()
+                withAnimation(.spring(duration: 0.3)) { completed = index + 1 }
+            }
         }
+        let slowNotice = Task { @MainActor in
+            try await Task.sleep(for: .seconds(20))
+            try Task.checkCancellation()
+            isTakingLonger = true
+        }
+        defer {
+            progress.cancel()
+            slowNotice.cancel()
+        }
+
         do {
-            let result = try await report
+            let result = try await service.appraise(check, photos: PhotoStore.allData(checkID: check.id))
+            slowNotice.cancel()
+            try await progress.value
+            try Task.checkCancellation()
             withAnimation(.spring(duration: 0.3)) { completed = lines.count }
-            try? await Task.sleep(for: .milliseconds(450))
+            try await Task.sleep(for: .milliseconds(450))
             onDone(result)
         } catch {
-            if !(error is CancellationError) { self.error = AppraisalError(error) }
+            if !Task.isCancelled, !(error is CancellationError) {
+                self.error = AppraisalError(error)
+            }
         }
     }
 }

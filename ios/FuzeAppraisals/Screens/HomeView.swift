@@ -173,6 +173,7 @@ private struct AccountSheet: View {
     @Environment(CheckStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @AppStorage("demoRedFlag") private var demoRedFlag = false
+    @AppStorage("demoFailure") private var demoFailure = "none"
     @AppStorage("serviceMode") private var serviceMode: ServiceMode = .sample
     @AppStorage("serverURL") private var serverURL = ""
     @State private var connection: ConnectionTest?
@@ -214,12 +215,21 @@ private struct AccountSheet: View {
                 }
                 Section {
                     Toggle("Next report shows a red flag", isOn: $demoRedFlag)
+                    Picker("Answers fail with", selection: $demoFailure) {
+                        Text("None").tag("none")
+                        Text("Unreadable screenshot").tag("unreadable")
+                        Text("No connection").tag("offline")
+                        Text("Timed out").tag("timedOut")
+                        Text("Signed out").tag("unauthorized")
+                        Text("Daily limit").tag("rateLimited")
+                        Text("Server error").tag("server")
+                    }
                     Button("Show the sample checks") { store.loadSamples(); dismiss() }
                     Button("Remove all checks", role: .destructive) { store.removeAll(); dismiss() }
                 } header: {
                     Text("Prototype")
                 } footer: {
-                    Text("The red-flag switch only affects sample data.")
+                    Text("These failure and red-flag settings only affect sample data.")
                 }
                 Section {
                     Button("Sign out", role: .destructive) { session.signOut(); dismiss() }
