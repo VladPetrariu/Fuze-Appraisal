@@ -6,6 +6,9 @@ pydantic-settings==2.16.3
 python-multipart==0.0.34
 httpx==0.29.0
 anthropic==2.14.0
+# Sign in with Apple (#12): PyJWT checks Apple's RS256 tokens (cryptography) and signs session tokens.
+PyJWT==2.15.1
+cryptography==50.0.2
 numpy==2.5.5
 pandas==3.1.1
 pyarrow==26.0.1

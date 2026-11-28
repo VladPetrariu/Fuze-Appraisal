@@ -141,7 +141,7 @@ struct CheckingView: View {
         }
 
         do {
-            let result = try await service.appraise(check)
+            let result = try await service.appraise(check, photos: PhotoStore.allData(checkID: check.id))
             slowNotice.cancel()
             try await progress.value
             try Task.checkCancellation()

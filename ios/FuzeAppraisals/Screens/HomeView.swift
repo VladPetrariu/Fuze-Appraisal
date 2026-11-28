@@ -178,6 +178,8 @@ private struct AccountSheet: View {
     @AppStorage("serverURL") private var serverURL = ""
     @State private var connection: ConnectionTest?
     @State private var connectionTask: Task<Void, Never>?
+    /// Whether the backend's session token is on this iPhone (#12), checked when Account opens.
+    @State private var hasSessionToken = Keychain.load() != nil
 
     private enum ConnectionTest: Equatable {
         case testing, connected
@@ -209,7 +211,7 @@ private struct AccountSheet: View {
                         .disabled(connection == .testing || serverURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 } footer: {
-                    Text("Sample data works offline. Live server sends your screenshot and photos to the backend, which doesn't keep them.")
+                    Text(serviceFooter)
                 }
                 Section {
                     Toggle("Next report shows a red flag", isOn: $demoRedFlag)
@@ -240,9 +242,18 @@ private struct AccountSheet: View {
             }
             .onChange(of: serverURL) { resetConnection() }
             .onChange(of: serviceMode) { resetConnection() }
-            .onDisappear { connectionTask?.cancel() }
+            .onDisappear {
+                connectionTask?.cancel()
+                // Live server needs a session token: without one, closing Account asks to sign in.
+                session.signOutIfLiveServerHasNoToken()
+            }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    private var serviceFooter: String {
+        let footer = "Sample data works offline. Live server sends your screenshot and photos to the backend, which doesn't keep them."
+        return hasSessionToken ? footer : footer + " Switching to Live server asks you to sign in again."
     }
 
     @ViewBuilder

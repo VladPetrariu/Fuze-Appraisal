@@ -20,6 +20,7 @@ from app.errors import ApiError
 from app.main import app
 from app.schemas import ListingDetails, PastAd, Precheck, PriceRange
 from app.services import advice, comps, pricing, safety
+from app.services import precheck as precheck_service
 from app.settings import Settings, get_settings
 
 MOCK_DATA = Path(__file__).resolve().parents[2] / "ios" / "FuzeAppraisals" / "Models" / "MockData.swift"
@@ -212,7 +213,7 @@ def test_pricing_comps_and_safety_run_at_the_same_time(client, sources, claude, 
 
 
 def test_claude_gets_only_what_is_left_of_the_time_budget(client, sources, claude, monkeypatch):
-    monkeypatch.setattr(main, "PRECHECK_SECONDS", 1.0)
+    monkeypatch.setattr(precheck_service, "PRECHECK_SECONDS", 1.0)
     response = client.post("/v1/precheck", json=FOCUS)
     assert response.status_code == 200, response.text
     assert response.json()["testDrive"] == advice.FALLBACK_LINES["powertrain"][0]

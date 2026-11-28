@@ -1,8 +1,8 @@
 # Fuze Appraisals backend
 
-A FastAPI server for the iPhone app (Python 3.12). Today every `/v1` route answers with fixed
-sample data, the 2014 Ford Focus from `ios/FuzeAppraisals/Models/MockData.swift`. The real
-screenshot reader (#6), precheck (#7) and appraisal jobs (#9) replace the sample answers.
+A FastAPI server for the iPhone app (Python 3.12): the screenshot reader (#6), the precheck
+(#7) and the appraisal jobs (#9). `app/sample_data.py` keeps the 2014 Ford Focus sample from
+`ios/FuzeAppraisals/Models/MockData.swift` for the tests' fixtures.
 
 ## Run it locally
 
@@ -24,6 +24,9 @@ uvicorn app.main:app --reload --port 8000
 Open <http://localhost:8000/health> (should show `{"ok":true}`) or <http://localhost:8000/docs>
 to try every route in the browser.
 
+Always run one server process (uvicorn's default; never `--workers 2` or more): the appraisal
+jobs live in that process's memory, so a second process wouldn't know the first one's jobs.
+
 On a Mac, `lightgbm` needs OpenMP before it can be imported (the price model, #5, uses it):
 `brew install libomp`. Nothing in the skeleton imports it yet.
 
@@ -35,10 +38,10 @@ from the root). Blank values mean "use the default". Never commit `.env`.
 | Variable | Default | What it does |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | blank | Claude API key, for reading screenshots and photos (#6 on). `/health` and the sample routes work without it. |
-| `AUTH_DISABLED` | off | `1` skips sign-in on every `/v1` route. Until #12 lands, sign-in is off only when this is `1`; with it blank, every `/v1` route answers 401. |
-| `MAX_CHECKS_PER_DAY` | `20` | Appraisals allowed per person per day (#12). |
-| `APPLE_BUNDLE_ID` | `ca.bchacks.fuzeappraisals` | The bundle ID Apple sign-in tokens must name (#12). |
-| `SESSION_SECRET` | blank | Signs the session tokens the backend hands out (#12). |
+| `AUTH_DISABLED` | off | `1` skips the session-token check on every `/v1` route, and every caller is `"dev"`. For local testing; never on the public server once the app signs in. |
+| `MAX_CHECKS_PER_DAY` | `20` | Appraisals allowed per person per day. Listing reads and prechecks share a cap of 5 times as many. |
+| `APPLE_BUNDLE_ID` | `ca.bchacks.fuzeappraisals` | The bundle ID Apple identity tokens must name as their audience. |
+| `SESSION_SECRET` | blank | Signs the session tokens; at least 32 characters. Needed for sign-in, even while `AUTH_DISABLED=1`. Make one with `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`. |
 
 ## Routes
 
@@ -48,16 +51,57 @@ field for field (`app/schemas.py`).
 | Route | Takes | Answers with |
 |---|---|---|
 | `GET /health` | nothing, no sign-in | `{"ok": true}` |
+| `POST /v1/auth/apple` | JSON `{"identityToken": "<Apple's JWT>"}`, no session token | `{"token": "<session token>"}` (#12) |
 | `POST /v1/listing/read` | multipart field `screenshot`: one to three JPEG or PNG files of the same ad, in order, up to 5 MB each (a Marketplace ad usually takes two) | `ListingDetails`, read by Claude (needs `ANTHROPIC_API_KEY`) |
 | `POST /v1/precheck` | JSON `ListingDetails` (year, make, model and kilometres required) | `Precheck` (#7) |
-| `POST /v1/appraisal` | multipart field `check` (a `CarCheck` JSON string, sent as a plain form field) and optional files `photo0` to `photo7` | `202` and `{"jobId": "<uuid>"}` |
-| `GET /v1/appraisal/{jobId}` | nothing | `{"status": "done", "report": <sample Report>, "error": null}` |
+| `POST /v1/appraisal` | multipart field `check` (a `CarCheck` JSON string, sent as a plain form field; the listing needs year, make, model, kilometres and asking price) and optional JPEG files `photo0` to `photo7`, up to 5 MB each | `202` and `{"jobId": "<uuid>"}` (#9) |
+| `GET /v1/appraisal/{jobId}` | nothing | `{"status": "queued" \| "running" \| "done" \| "failed", "report": <Report or null>, "error": <error or null>}`; `404` `invalid_input` for an unknown or expired job |
 
 Every error is `{"error": {"code": "...", "message": "..."}}`: `unreadable_screenshot` (422),
 `invalid_input` (422, also bad fields and malformed JSON), `unauthorized` (401), `rate_limited`
 (429), `upstream_unavailable` (503), `internal` (500). Unknown paths and wrong methods keep their
 404 or 405 status and use the code `invalid_input`. Unexpected errors log the route and the
 traceback, never the request body.
+
+## Sign-in and daily caps (#12)
+
+The app signs in with Apple once and sends Apple's identity token to `POST /v1/auth/apple`. The
+server checks its RS256 signature against Apple's keys at <https://appleid.apple.com/auth/keys>
+(fetched with PyJWT's `PyJWKClient` and kept for a day), the issuer `https://appleid.apple.com`,
+the audience `APPLE_BUNDLE_ID` and the expiry, with 60 s of leeway for a phone's clock. A
+token that fails any check is `401` `unauthorized`; if Apple's keys can't be fetched, it's `503`
+`upstream_unavailable`. The answer is a session token: an HS256 JWT signed with
+`SESSION_SECRET`, with `sub` (Apple's user ID), `iat` and `exp` 30 days later. The server logs
+why it refused a token, never the token itself.
+
+Every other `/v1` route depends on `current_user` (`app/auth.py`): it reads
+`Authorization: Bearer <session token>` and answers `401` `unauthorized` when the token is
+missing, made up, edited, expired or signed with another secret. Changing `SESSION_SECRET` signs
+everyone out. With `SESSION_SECRET` missing or shorter than 32 characters, `POST /v1/auth/apple`
+answers `500` `internal` ("Sign-in isn't set up on the server yet."), and so does every other
+`/v1` route unless `AUTH_DISABLED=1`.
+
+Daily caps, counted per user in this process's memory (restarting the server, as every deploy
+does, starts them over; nothing else about anyone is stored):
+
+- `POST /v1/appraisal`: `MAX_CHECKS_PER_DAY` (20) per person. The next one is `429`
+  `rate_limited`. Every call that gets past sign-in counts, even one that turns out to be
+  invalid. Polling `GET /v1/appraisal/{jobId}` doesn't count.
+- `POST /v1/listing/read` and `POST /v1/precheck` call Claude too, so they share a second cap of
+  5 × `MAX_CHECKS_PER_DAY` (100) per person.
+- A day starts at midnight in Kelowna (`America/Vancouver`).
+- With `AUTH_DISABLED=1` every caller is `"dev"`, so everyone shares one allowance.
+
+Try it locally with a cap of one (`MAX_CHECKS_PER_DAY=1`, `AUTH_DISABLED=1`): the second
+`POST /v1/appraisal` answers `429`. With `AUTH_DISABLED` blank, `POST /v1/precheck` without a
+token answers `401`. To test with a real token, a DEBUG build of the app prints Apple's identity
+token in the Xcode console after signing in (it lasts about 10 minutes):
+
+```bash
+curl -s -X POST localhost:8000/v1/auth/apple -H 'Content-Type: application/json' -d '{"identityToken":"<token>"}'
+curl -s -X POST localhost:8000/v1/precheck -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <session token>' -d '{"year":2014,"make":"Ford","model":"Focus","kilometres":128000}'
+```
 
 ## Tests
 
@@ -69,6 +113,9 @@ cd backend && pytest
 that every `PastAd`, `CheckItem` and `InspectionStep` has an `id`, that a `ListingDetails` always
 has all eight keys, that each schema has exactly the stored properties of the Swift struct with
 the same name (it reads `Models.swift`), and how every route answers with sign-in on and off.
+
+`tests/test_auth.py` covers sign-in and the daily caps (#12). It fakes Apple's key list with a
+key pair it makes, so it never calls Apple.
 
 After changing `app/sample_data.py`, regenerate the fixtures with `python -m app.sample_data`.
 
@@ -109,12 +156,46 @@ Claude took. This one is a first lookup of the Focus; with the safety record cac
 above), the same precheck takes about 2 s:
 
 ```text
-INFO:     fuze: Precheck 2014 Ford Focus in 10.93 s: pricing 0.11 s, comps 0.11 s, safety 8.54 s, claude 2.39 s
+INFO:     fuze.precheck: Precheck 2014 Ford Focus in 10.93 s: pricing 0.11 s, comps 0.11 s, safety 8.54 s, claude 2.39 s
 ```
 
 ```bash
 curl -s -X POST localhost:8000/v1/precheck -H 'Content-Type: application/json' \
   -d '{"year":2014,"make":"Ford","model":"Focus","trim":"SE","kilometres":128000,"askingPrice":8400,"seller":"Private","location":"Kelowna, BC"}'
+```
+
+## Appraisal (#9)
+
+`POST /v1/appraisal` checks the request, starts a job in memory and answers `202` at once. The
+app polls `GET /v1/appraisal/{jobId}` every 1.5 s. The job (`app/services/appraisal.py`):
+
+1. Uses the check's precheck, or makes one with #7's code when the app sent none.
+2. Checks the VIN and grades the photos, at the same time. The VIN check digit is ported from
+   `VINValidator.swift` (`app/services/vin.py`), then #4's vPIC decode is compared with the ad's
+   year and make. This decode stays in memory only, so a buyer's VIN never goes to disk. One
+   `claude-opus-5-5` call (`app/services/condition.py`, 60 s limit) sees every photo with its
+   shot name and returns the condition, the odometer reading from the Dashboard photo, up to
+   three findings and a test for the model's top complaint area. Miles become km in code.
+3. Looks for red flags, and the first one holds the offer (`offer: null`): the VIN's check digit
+   is wrong; the VIN's year or make differs from the ad; the odometer photo is off from the ad
+   by more than 5% and more than 3,000 km. The odometer flag's range is the price model rerun at
+   the photo's kilometres. A VIN flag has no photo reading, so its `photoKilometres`,
+   `repricedLow` and `repricedHigh` are `null`. An asking price below P10 adds a warning check
+   only. Title status isn't checked, because the ad reader doesn't read it yet.
+4. Builds the report: offer `min(P25, asking)`, private sale P25 to P75, the checks, and an
+   inspection guide of at most five steps. In order: the odometer flag, the photo findings, the
+   model's top complaint area, recall proof, then two standard checks. Numbers come from the
+   data. Any Claude text with a digit in it is dropped or replaced with MockData's wording.
+
+Placeholders: the trade-in range is MockData's P25 × 0.78 to P75 × 0.77 until #27, and
+`similarCars` is `[]` until #28. With no photos the report still completes, with condition
+`"Not graded"`. If Claude fails or times out, the job fails with `upstream_unavailable`
+("Couldn't grade the photos. Try again."). Photos stay on the job only while it runs. They're
+never written to disk or logged. Jobs are dropped 30 minutes after they start.
+
+```bash
+curl -s -X POST localhost:8000/v1/appraisal -F 'check=<check.json' -F photo0=@front.jpg -F photo5=@dashboard.jpg
+curl -s localhost:8000/v1/appraisal/<jobId> | python -m json.tool
 ```
 
 ## Layout
@@ -125,9 +206,10 @@ curl -s -X POST localhost:8000/v1/precheck -H 'Content-Type: application/json' \
 | `app/schemas.py` | The API contract: one Pydantic model per Swift type |
 | `app/settings.py` | The settings above |
 | `app/errors.py` | `ApiError` and the error format |
-| `app/auth.py` | `current_user`, a stub until #12 |
+| `app/auth.py` | Apple token checks, session tokens, `current_user` and the daily caps (#12) |
+| `app/routers/auth.py` | `POST /v1/auth/apple` (#12) |
 | `app/sample_data.py` | The sample answers |
-| `app/services/` | Empty; #4, #5, #6, #7 and #9 add modules here |
+| `app/services/` | `safety.py` (#4), `pricing.py`, `comps.py`, `features.py` (#5), `listing.py` (#6), `precheck.py`, `advice.py` (#7), `appraisal.py`, `vin.py`, `condition.py` (#9) |
 | `models/` | LightGBM model files from #5 |
 | `tests/` | The contract test and its fixtures |
 | `app/scripts/` | One-off commands, such as `prewarm.py` (#4) |
@@ -219,7 +301,10 @@ the lead's Render dashboard, not in this repo:
 
 - `PYTHON_VERSION` must be a full version such as `3.12.12` (`3.12` alone isn't accepted), and
   without it a new service gets Python 3.14.
-- `AUTH_DISABLED=1` stays on the public server until #12 lands, then comes off for good.
+- `SESSION_SECRET` (a new random one, never the one in your local `.env`) and `APPLE_BUNDLE_ID`
+  go on before the app signs in with this server. `MAX_CHECKS_PER_DAY` is optional.
+- `AUTH_DISABLED=1` comes off for good once the app on the lead's phone has signed in with this
+  server (#12). Until then everyone shares the `"dev"` allowance.
 - `ANTHROPIC_API_KEY` goes on when #6 merges. From then on every call spends the team's Claude
   credits.
 - Exactly one worker process and one instance: the appraisal jobs (#9) live in one process's
@@ -229,9 +314,8 @@ the lead's Render dashboard, not in this repo:
 The free plan sleeps after about 15 minutes without traffic and takes up to a minute to wake, so
 open `/health` a minute before a demo.
 
-The public URL is not in this repo: until #12 lands the public server runs with
-`AUTH_DISABLED=1`. Ask the lead for the URL in the team chat, and put it in the app's Account
-sheet under "Server address".
+The public URL is not in this repo. Ask the lead for it in the team chat, and put it in the
+app's Account sheet under "Server address".
 
 If Render is down, run the server locally and expose it with a Cloudflare quick tunnel:
 `cloudflared tunnel --url http://localhost:8000` prints a temporary `https://...trycloudflare.com`

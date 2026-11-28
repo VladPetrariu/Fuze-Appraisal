@@ -70,8 +70,14 @@ def sample_listing_reader(monkeypatch):
     monkeypatch.setattr(listing, "read_listing", read)
 
 
+# Signs the session tokens in these tests (#12). Never a real secret.
+TEST_SECRET = "a-test-session-secret-that-is-long-enough-1234"
+
+
 def client_with(auth_disabled: bool) -> TestClient:
-    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, AUTH_DISABLED=auth_disabled)
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        _env_file=None, AUTH_DISABLED=auth_disabled, SESSION_SECRET=TEST_SECRET
+    )
     return TestClient(app, raise_server_exceptions=False)
 
 
@@ -88,13 +94,15 @@ def locked_client():
 
 
 def call_every_v1_route(client: TestClient, headers: dict | None = None) -> dict:
+    started = client.post("/v1/appraisal", data={"check": json.dumps(CHECK)}, headers=headers)
+    job_id = started.json()["jobId"] if started.status_code == 202 else CHECK["id"]
     return {
         "listing/read": client.post(
             "/v1/listing/read", files={"screenshot": ("ad.png", PNG, "image/png")}, headers=headers
         ),
         "precheck": client.post("/v1/precheck", json=LISTING, headers=headers),
-        "appraisal": client.post("/v1/appraisal", data={"check": json.dumps(CHECK)}, headers=headers),
-        "appraisal/{jobId}": client.get(f"/v1/appraisal/{CHECK['id']}", headers=headers),
+        "appraisal": started,
+        "appraisal/{jobId}": client.get(f"/v1/appraisal/{job_id}", headers=headers),
     }
 
 
@@ -205,9 +213,14 @@ def test_every_v1_route_answers_with_sample_json(client):
     assert set(responses["appraisal"].json()) == {"jobId"}
     UUID(responses["appraisal"].json()["jobId"])
 
+    # The job itself is tested in tests/test_appraisal.py. Here: the answer's shape.
+    # This client isn't opened with `with`, so each request gets its own event loop. If the
+    # job hasn't finished when the POST's loop closes (a slow CI runner), it's cancelled and
+    # reads "failed". The server keeps one loop, so this only happens in this test.
     job = responses["appraisal/{jobId}"]
     assert job.status_code == 200
-    assert job.json() == {"status": "done", "report": load("report.json"), "error": None}
+    assert set(job.json()) == {"status", "report", "error"}
+    assert job.json()["status"] in ("queued", "running", "done", "failed")
 
 
 def test_appraisal_takes_photos_and_a_full_check(client):
@@ -223,7 +236,7 @@ def test_every_v1_route_needs_auth(locked_client):
         assert_error(response, 401, "unauthorized")
 
 
-def test_a_token_is_not_enough_until_sign_in_lands(locked_client):
+def test_a_made_up_token_is_unauthorized(locked_client):
     for response in call_every_v1_route(locked_client, headers={"Authorization": "Bearer abc"}).values():
         assert_error(response, 401, "unauthorized")
 
@@ -253,6 +266,10 @@ def test_bad_check_is_invalid_input(client):
 
 def test_bad_job_id_is_invalid_input(client):
     assert_error(client.get("/v1/appraisal/not-a-uuid"), 422, "invalid_input")
+
+
+def test_unknown_job_id_is_404_invalid_input(client):
+    assert_error(client.get(f"/v1/appraisal/{CHECK['id']}"), 404, "invalid_input")
 
 
 def test_unknown_route_uses_the_error_format(client):
