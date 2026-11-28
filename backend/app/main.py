@@ -20,7 +20,8 @@ from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import sample_data
-from .auth import appraisal_allowance, current_user, lookup_allowance
+from .auth import current_user
+from .auth import appraisal_allowance, lookup_allowance  # the daily caps (#12)
 from .errors import ApiError, describe_validation_errors, error_response
 from .routers.auth import router as auth_router
 from .schemas import AppraisalJob, CarCheck, JobCreated, ListingDetails, Precheck
