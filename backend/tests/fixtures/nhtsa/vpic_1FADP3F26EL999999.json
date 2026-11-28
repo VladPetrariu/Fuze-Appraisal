@@ -1,0 +1,17 @@
+{
+  "Count": 1,
+  "Message": "Results returned successfully. NOTE: Any missing decoded values should be interpreted as NHTSA does not have data on the specific variable. Missing value should NOT be interpreted as an indication that a feature or technology is unavailable for a vehicle.",
+  "SearchCriteria": "VIN(s): 1FADP3F26EL999999",
+  "Results": [
+    {
+      "Make": "FORD",
+      "Model": "Focus",
+      "ModelYear": "2014",
+      "Trim": "SE",
+      "BodyClass": "Sedan/Saloon",
+      "ErrorCode": "0",
+      "ErrorText": "0 - VIN decoded clean. Check Digit (9th position) is correct",
+      "VIN": "1FADP3F26EL999999"
+    }
+  ]
+}

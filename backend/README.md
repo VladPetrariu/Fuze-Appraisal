@@ -72,6 +72,29 @@ the same name (it reads `Models.swift`), and how every route answers with sign-i
 
 After changing `app/sample_data.py`, regenerate the fixtures with `python -m app.sample_data`.
 
+Plain `pytest` never touches the internet. `pytest -m network` runs the tests marked `network`,
+which call the live APIs (today: the safety-records check against the numbers in #4).
+
+## Safety records (#4)
+
+`app/services/safety.py` decodes VINs with NHTSA vPIC and looks up owner complaints and recalls
+(NHTSA, plus Transport Canada's recall count). It caches every answer in memory and in
+`backend/.cache/` (git-ignored) for a week, and falls back to an older cached answer when the
+APIs can't be reached. A first lookup of a popular car takes several seconds (the 2014 Focus
+takes about 6 s), so fill the cache before a demo, on the machine the server runs on:
+
+```bash
+python -m app.scripts.prewarm
+python -m app.scripts.prewarm --car <make> <model> <year> --vin <VIN>   # the demo car from #31
+```
+
+Check one car or VIN from the command line:
+
+```bash
+python -m app.services.safety ford focus 2014
+python -m app.services.safety --vin 1FADP3F26EL999999
+```
+
 ## Layout
 
 | Path | What's in it |
@@ -85,6 +108,8 @@ After changing `app/sample_data.py`, regenerate the fixtures with `python -m app
 | `app/services/` | Empty; #4, #5, #6, #7 and #9 add modules here |
 | `models/` | LightGBM model files from #5 |
 | `tests/` | The contract test and its fixtures |
+| `app/scripts/` | One-off commands, such as `prewarm.py` (#4) |
+| `.cache/` | Cached safety records and VIN decodes (#4); git-ignored, safe to delete |
 
 ## Deploy
 
