@@ -272,7 +272,7 @@
 				DEVELOPMENT_TEAM = 6WKUD776Z5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Fuze Appraisals";
+				INFOPLIST_KEY_CFBundleDisplayName = Fuze;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Fuze Appraisals uses the camera to scan the VIN and take the walk-around photos.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -307,7 +307,7 @@
 				DEVELOPMENT_TEAM = 6WKUD776Z5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Fuze Appraisals";
+				INFOPLIST_KEY_CFBundleDisplayName = Fuze;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Fuze Appraisals uses the camera to scan the VIN and take the walk-around photos.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
