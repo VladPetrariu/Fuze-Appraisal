@@ -107,9 +107,9 @@ struct HomeView: View {
                 Spacer()
                 Button { showingAccount = true } label: {
                     Image(systemName: "person")
-                        .font(.system(size: 18))
+                        .font(.system(size: 17, weight: .medium))
                         .frame(width: 44, height: 44)
-                        .overlay { Circle().strokeBorder(Theme.track) }
+                        .background(Theme.fill, in: Circle())
                 }
                 .foregroundStyle(Theme.textPrimary)
                 .accessibilityLabel("Account")
@@ -162,7 +162,7 @@ private struct HomeRow: View {
                 if let price {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text(Format.dollars(price.value))
-                            .font(Theme.serif(24, relativeTo: .title2))
+                            .font(Theme.display(24, relativeTo: .title2))
                             .monospacedDigit()
                             .foregroundStyle(Theme.textPrimary)
                         Text(price.caption).font(.footnote).foregroundStyle(Theme.textSecondary)
@@ -228,7 +228,7 @@ private struct EmptyHome: View {
             Spacer()
             GhostStack()
             Text("Check your first car")
-                .font(Theme.serif(26, relativeTo: .title1))
+                .font(Theme.display(26, relativeTo: .title1))
                 .foregroundStyle(Theme.textPrimary)
                 .padding(.top, 28)
             Text("Screenshot an ad to see if the price is fair and what to check before you go.")

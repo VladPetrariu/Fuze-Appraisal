@@ -27,7 +27,7 @@ struct WhatToCheckStepView: View {
 
             if let complaints = precheck.complaints {
                 Text(Format.number(complaints.total))
-                    .font(Theme.serif(48, relativeTo: .largeTitle))
+                    .font(Theme.display(48, relativeTo: .largeTitle))
                     .monospacedDigit()
                     .foregroundStyle(Theme.textPrimary)
                     .padding(.top, 22)
@@ -79,7 +79,7 @@ private struct ShareBar: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.rowSeparator)
+                Capsule().fill(Theme.track)
                 Capsule().fill(Theme.accentFill).frame(width: geometry.size.width * min(max(fraction, 0), 1))
             }
         }

@@ -28,9 +28,9 @@ struct PriceBar: View {
                 let offerX = offer.map { x($0, in: width) }
                 let askingX = settled || !animated ? x(asking, in: width) : 0
                 ZStack {
-                    Rectangle()
+                    Capsule()
                         .fill(Theme.track)
-                        .frame(width: width, height: 2)
+                        .frame(width: width, height: 4)
                         .position(x: width / 2, y: trackY)
                     Capsule()
                         .fill(Theme.accentSoft)
@@ -88,10 +88,10 @@ struct PriceBar: View {
     }
 
     private func marker(at x: CGFloat, color: Color, width: CGFloat) -> some View {
-        Rectangle()
+        Capsule()
             .fill(color)
-            .frame(width: 2, height: markerHeight)
-            .position(x: min(max(x, 1), width - 1), y: trackY)
+            .frame(width: 3, height: markerHeight)
+            .position(x: min(max(x, 1.5), width - 1.5), y: trackY)
     }
 
     private func markerLabel(_ text: String, color: Color, measured: Binding<CGFloat>) -> some View {

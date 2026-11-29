@@ -35,15 +35,15 @@ struct PrimaryButtonLabel: View {
     var body: some View {
         HStack(spacing: 8) {
             if isBusy {
-                ProgressView().tint(.white)
+                ProgressView().tint(Theme.onAction)
             } else if let systemImage {
                 Image(systemName: systemImage).font(.body.weight(.semibold))
             }
             Text(title).font(.headline)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.onAction)
         .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous))
+        .background(Theme.action, in: Capsule())
         .contentShape(Rectangle())
     }
 }

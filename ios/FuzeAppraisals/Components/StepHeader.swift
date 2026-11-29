@@ -12,14 +12,8 @@ struct StepHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             if showsBack {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 20, weight: .semibold))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .foregroundStyle(onCamera ? Theme.onCamera : Theme.accentText)
-                .accessibilityLabel("Back")
+                Button(action: onBack) { control("arrow.left") }
+                    .accessibilityLabel("Back")
             } else {
                 Color.clear.frame(width: 44, height: 44)
             }
@@ -32,17 +26,22 @@ struct StepHeader: View {
             .accessibilityElement()
             .accessibilityLabel("Step \(step) of 6")
 
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 18, weight: .medium))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .foregroundStyle(onCamera ? Theme.onCamera : Theme.textSecondary)
-            .accessibilityLabel("Close and save")
+            Button(action: onClose) { control("xmark") }
+                .accessibilityLabel("Close and save")
         }
         .padding(.horizontal, 4)
         .frame(height: 44)
+    }
+
+    /// A filled circle inside the 44-point tap area.
+    private func control(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(onCamera ? Theme.onCamera : Theme.textPrimary)
+            .frame(width: 36, height: 36)
+            .background(onCamera ? Theme.cameraPanel : Theme.fill, in: Circle())
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 
     private func segmentColor(_ index: Int) -> Color {

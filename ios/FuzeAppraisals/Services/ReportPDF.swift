@@ -38,7 +38,7 @@ struct ReportPDFPage: View {
             header
             Rectangle().fill(rule).frame(height: 1).padding(.top, 14)
             Text(check.listing.title)
-                .font(.system(size: 28, weight: .semibold, design: .serif))
+                .font(.system(size: 28, weight: .bold))
                 .padding(.top, 18)
             Text(meta).font(.system(size: 11)).foregroundStyle(Theme.textSecondary).padding(.top, 4)
 
@@ -61,7 +61,7 @@ struct ReportPDFPage: View {
         HStack {
             HStack(spacing: 8) {
                 AppIconMark(size: 24)
-                Text("Fuze Appraisals").font(.system(size: 15, weight: .semibold, design: .serif))
+                Text("Fuze Appraisals").font(.system(size: 15, weight: .bold))
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
@@ -80,7 +80,7 @@ struct ReportPDFPage: View {
                     .font(.system(size: 10.5, weight: .semibold))
                     .foregroundStyle(report.redFlag == nil ? Theme.textSecondary : Theme.badText)
                 Text(report.offer.map(Format.dollars) ?? "Hold your offer")
-                    .font(.system(size: report.offer == nil ? 30 : 50, weight: .semibold, design: .serif))
+                    .font(.system(size: report.offer == nil ? 30 : 50, weight: .bold))
                     .monospacedDigit()
                 Text("Asking \(Format.dollars(asking)) · \(precheck.verdict(for: asking).label)")
                     .font(.system(size: 11))
@@ -108,7 +108,7 @@ struct ReportPDFPage: View {
     private func details(report: Report, precheck: Precheck) -> some View {
         HStack(alignment: .top, spacing: 28) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Checks").font(.system(size: 16, weight: .semibold, design: .serif)).padding(.bottom, 4)
+                Text("Checks").font(.system(size: 16, weight: .bold)).padding(.bottom, 4)
                 ForEach(report.checks) { item in
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: item.state.symbol)
@@ -127,7 +127,7 @@ struct ReportPDFPage: View {
                 }
                 if !report.similarCars.isEmpty {
                     Text("Same money, other cars")
-                        .font(.system(size: 16, weight: .semibold, design: .serif))
+                        .font(.system(size: 16, weight: .bold))
                         .padding(.top, 16)
                         .padding(.bottom, 4)
                     ForEach(report.similarCars, id: \.self) { car in
@@ -138,7 +138,7 @@ struct ReportPDFPage: View {
             .frame(width: 196, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 0) {
-                Text("How to inspect this car").font(.system(size: 16, weight: .semibold, design: .serif)).padding(.bottom, 4)
+                Text("How to inspect this car").font(.system(size: 16, weight: .bold)).padding(.bottom, 4)
                 let steps = Array((report.inspectionGuide ?? []).prefix(5))
                 if steps.isEmpty, let complaints = precheck.complaints {
                     Text("\(Text("\(Format.number(complaints.total)) owner complaints").fontWeight(.semibold)) about the \(check.listing.shortTitle), \(Format.number(complaints.topAreaCount)) of them about the \(complaints.topArea).")
