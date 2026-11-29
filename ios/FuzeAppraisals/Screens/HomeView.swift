@@ -139,10 +139,17 @@ struct HomeView: View {
 private struct HomeRow: View {
     let check: CarCheck
 
+    @State private var frontPhoto: UIImage?
+    private static let thumbnails: NSCache<NSUUID, UIImage> = {
+        let cache = NSCache<NSUUID, UIImage>()
+        cache.countLimit = 100
+        return cache
+    }()
+
     var body: some View {
         VStack(spacing: 14) {
             HStack(spacing: 12) {
-                CarThumbnail(size: 52)
+                CarThumbnail(size: 52, image: frontPhoto)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(check.listing.title)
                         .font(.headline)
@@ -169,6 +176,23 @@ private struct HomeRow: View {
         .padding(.horizontal, Theme.margin)
         .padding(.vertical, 18)
         .contentShape(Rectangle())
+        .task(id: check.photosTaken) { await loadFrontPhoto() }
+    }
+
+    private func loadFrontPhoto() async {
+        let checkID = check.id
+        let key = checkID as NSUUID
+        if let cached = Self.thumbnails.object(forKey: key) {
+            frontPhoto = cached
+            return
+        }
+
+        let thumbnail = await Task.detached(priority: .utility) {
+            PhotoStore.image(checkID: checkID, index: 0)?
+                .preparingThumbnail(of: CGSize(width: 156, height: 156))
+        }.value
+        if let thumbnail { Self.thumbnails.setObject(thumbnail, forKey: key) }
+        if !Task.isCancelled { frontPhoto = thumbnail }
     }
 
     private var price: (value: Int, caption: String)? {

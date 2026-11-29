@@ -6,6 +6,8 @@ struct ReportView: View {
     let onDone: () -> Void
 
     @State private var pdfURL: URL?
+    @State private var frontPhoto: UIImage?
+    @State private var photos: [UIImage?] = []
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,12 +45,13 @@ struct ReportView: View {
             }
         }
         .task { pdfURL = ReportPDF.render(check) }
+        .task(id: check.id) { await loadPhotos() }
     }
 
     private func content(report: Report, precheck: Precheck, asking: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 14) {
-                CarThumbnail(size: 60)
+                CarThumbnail(size: 60, image: frontPhoto)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(check.listing.title)
                         .font(Theme.serif(24, relativeTo: .title2))
@@ -102,6 +105,7 @@ struct ReportView: View {
                 } else {
                     ValueRow(label: "At \(Format.km(check.listing.kilometres ?? 0))", note: "(the ad)", value: Format.range(report.privateLow, report.privateHigh), showsDivider: false)
                 }
+                photoSection
             } else {
                 SectionTitle(text: "Price and condition")
                 ValueRow(label: "Private sale", value: Format.range(report.privateLow, report.privateHigh))
@@ -110,6 +114,7 @@ struct ReportView: View {
                 SectionTitle(text: "Checks")
                 checkRows(report.checks)
                 inspectionGuide(report.inspectionGuide)
+                photoSection
                 SectionTitle(text: "Same money, other cars")
                 ForEach(Array(report.similarCars.enumerated()), id: \.offset) { index, car in
                     Text(car)
@@ -128,6 +133,64 @@ struct ReportView: View {
         }
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 24)
+    }
+
+    private func loadPhotos() async {
+        let checkID = check.id
+        let (front, grid) = await Task.detached(priority: .userInitiated) {
+            var front: UIImage?
+            let grid = WalkAroundShot.all.indices.map { index -> UIImage? in
+                guard let image = PhotoStore.image(checkID: checkID, index: index) else { return nil }
+                if index == 0 {
+                    front = image.preparingThumbnail(of: CGSize(width: 180, height: 180))
+                }
+                return image.preparingThumbnail(of: CGSize(width: 300, height: 300))
+            }
+            return (front, grid)
+        }.value
+        guard !Task.isCancelled else { return }
+        frontPhoto = front
+        photos = grid
+    }
+
+    @ViewBuilder
+    private var photoSection: some View {
+        if photos.contains(where: { $0 != nil }) {
+            SectionTitle(text: "Your photos")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4), spacing: 8) {
+                ForEach(WalkAroundShot.all.indices, id: \.self) { index in
+                    let name = WalkAroundShot.all[index].name
+                    let photo = photos[index]
+                    VStack(spacing: 4) {
+                        Theme.fill
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay {
+                                GeometryReader { proxy in
+                                    if let photo {
+                                        Image(uiImage: photo)
+                                            .resizable()
+                                            .scaledToFill()
+                                            .frame(width: proxy.size.width, height: proxy.size.height)
+                                    } else {
+                                        Text("Skipped")
+                                            .font(.caption)
+                                            .foregroundStyle(Theme.textSecondary)
+                                            .frame(width: proxy.size.width, height: proxy.size.height)
+                                    }
+                                }
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                        Text(name)
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(photo == nil ? "\(name), skipped" : "Photo: \(name)")
+                }
+            }
+            .padding(.top, 6)
+        }
     }
 
     /// "How to inspect this car": numbered steps, most important first. Hidden for reports saved
