@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from app import sample_data, schemas
 from app.main import app
 from app.schemas import CarCheck, ComplaintSummary, PriceRange
-from app.services import appraisal, condition, pricing, safety, vin
+from app.services import appraisal, condition, pricing, safety, similar, vin
 from app.services import precheck as precheck_service
 from app.settings import Settings, get_settings
 
@@ -385,10 +385,35 @@ def test_a_clean_check_gets_the_p25_offer_and_the_ranges(client, claude):
     assert report["condition"] == "Good"
     assert report["redFlag"] is None
     # Real results from comps.parquet at the sample's P50; retraining #5 can change them.
-    assert report["similarCars"] == ["2012 Subaru Impreza", "2013 Honda Fit", "2013 Hyundai Accent"]
+    assert report["similarCars"] == [
+        "2012 Subaru Impreza · about $8,500", "2013 Honda Fit · about $8,500", "2013 Hyundai Accent · about $8,100"]
     assert titles(report) == ["VIN matches the ad", "Odometer matches the ad", "12 recalls on this model"]
     assert report["checks"][1]["detail"] == "Photo reads 128,140 km"
     assert [item["state"] for item in report["checks"]] == ["passed", "passed", "warning"]
+
+
+def test_similar_cars_failing_never_fails_the_report(client, claude, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(similar, "similar_cars", broken)
+    report = report_of(client, photos=all_photos())
+    assert report["similarCars"] == []
+    assert report["offer"] is not None
+
+
+def test_after_an_odometer_red_flag_similar_cars_use_the_repriced_price(client, claude, monkeypatch):
+    prices: list[int] = []
+    real = similar.similar_cars
+
+    def recording(make, model, year, p50, listings, **kwargs):
+        prices.append(p50)
+        return real(make, model, year, p50, listings, **kwargs)
+
+    monkeypatch.setattr(similar, "similar_cars", recording)
+    claude.answer = {**GOOD_GRADING, "odometer": {"value": 148_200, "unit": "km"}}
+    report_of(client, photos=all_photos())
+    assert prices == [REPRICED.p50]
 
 
 def test_the_offer_is_never_above_asking(client, claude):

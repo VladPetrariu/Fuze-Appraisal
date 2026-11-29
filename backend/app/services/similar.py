@@ -12,11 +12,12 @@ Quick check, from backend/:
 
 from __future__ import annotations
 
+import functools
 import re
 
 import pandas as pd
 
-from .comps import display_model
+from .comps import display_model, load_comps
 # #24's helpers, by way of features.py, which finds ml/ when run from backend/.
 from .features import model_key, normalize_make
 
@@ -24,6 +25,12 @@ YEAR_WINDOW = 2
 MIN_ROWS = 20  # the app calls fewer comparable sales than this thin (Precheck.isThin)
 PRICE_WINDOW = 0.10  # a group's median must be within this share of this car's P50
 PRIVATE_SELLER = "owner"
+# Brands whose older cars cost far more to keep running than a mainstream car bought for the
+# same money. A mainstream car never gets these as "same money"; a car from one of them can.
+PREMIUM_MAKES = {
+    "acura", "alfa-romeo", "aston-martin", "audi", "bmw", "cadillac", "ferrari", "infiniti",
+    "jaguar", "land rover", "lexus", "lincoln", "mercedes-benz", "porsche", "tesla", "volvo",
+}
 COLUMNS = ["make", "model", "year", "price_cad", "body_type"]
 
 # Model keys that aren't one car, so they're never suggested: #24's first-word rule leaves
@@ -123,10 +130,17 @@ def _same_car_key(make: str, model: str) -> str:
     return _name(make, model)
 
 
+@functools.lru_cache(maxsize=1)
+def listings() -> pd.DataFrame:
+    """comps.load_comps(), read once per process (about 57,000 rows). Callers only filter it."""
+    return load_comps()
+
+
 def similar_cars(make: str, model: str, year: int, p50: int, listings: pd.DataFrame,
                  limit: int = 3) -> list[str]:
     """Up to `limit` other models of the same body type and about the same price, as
-    "<year> <Make> <Model>". The most often listed come first. [] when nothing qualifies.
+    "<year> <Make> <Model> · about $<typical asking price>". The most often listed come first.
+    A mainstream car never gets premium makes. [] when nothing qualifies.
     """
     if limit <= 0 or p50 <= 0:
         return []
@@ -135,6 +149,7 @@ def similar_cars(make: str, model: str, year: int, p50: int, listings: pd.DataFr
         table = table[table["seller_type"] == PRIVATE_SELLER]
 
     make_key, model_name = normalize_make(make), model_key(model)
+    premium_ok = make_key in PREMIUM_MAKES
     this_car = table[(table["make"] == make_key) & (table["model"] == model_name)]
     body_types = this_car["body_type"].dropna().astype(str)
     if body_types.empty:
@@ -151,22 +166,26 @@ def similar_cars(make: str, model: str, year: int, p50: int, listings: pd.DataFr
     for (other_make, other_model), group in near.groupby(["make", "model"], sort=True):
         if len(group) < MIN_ROWS or not _is_a_car(other_make, other_model):
             continue
-        gap = abs(float(group["price_cad"].median()) - p50)
+        if other_make in PREMIUM_MAKES and not premium_ok:
+            continue
+        median = float(group["price_cad"].median())
+        gap = abs(median - p50)
         if gap > PRICE_WINDOW * p50:
             continue
         # The most common model year; the newer one when two tie.
         common_year = int(group["year"].mode().max())
+        typical = int(round(median / 100) * 100)
         groups.append((-len(group), gap, _name(other_make, other_model),
-                       _same_car_key(other_make, other_model), common_year))
+                       _same_car_key(other_make, other_model), common_year, typical))
 
     results: list[str] = []
     # One car can sit under two keys, so compare what each key means, not the key itself.
     taken = {_same_car_key(make_key, model_name)}
-    for _, _, name, same_car, common_year in sorted(groups):
+    for _, _, name, same_car, common_year, typical in sorted(groups):
         if same_car in taken:
             continue
         taken.add(same_car)
-        results.append(f"{common_year} {name}")
+        results.append(f"{common_year} {name} · about ${typical:,}")
         if len(results) == limit:
             break
     return results

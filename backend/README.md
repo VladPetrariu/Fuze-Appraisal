@@ -188,7 +188,10 @@ app polls `GET /v1/appraisal/{jobId}` every 1.5 s. The job (`app/services/apprai
    data. Any Claude text with a digit in it is dropped or replaced with MockData's wording.
 
 Placeholder: the trade-in range is MockData's P25 × 0.78 to P75 × 0.77 until #27.
-`similarCars` comes from #28 (`services/similar.py`) and is `[]` when no car qualifies.
+`similarCars` comes from #28 (`services/similar.py`): up to three other models of the same
+body type whose typical asking price is within 10% of this car's P50 (the repriced P50 after
+an odometer red flag), each as "2013 Honda Fit · about $11,900". A mainstream car never gets
+premium makes. It's `[]` when no car qualifies or the lookup fails; it never fails the report.
 With no photos the report still completes, with condition
 `"Not graded"`. If Claude fails or times out, the job fails with `upstream_unavailable`
 ("Couldn't grade the photos. Try again."). Photos stay on the job only while it runs. They're
