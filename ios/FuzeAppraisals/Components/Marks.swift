@@ -34,17 +34,30 @@ struct AppIconMark: View {
     }
 }
 
-/// Stand-in for a car photo until the walk-around photos are real.
+/// The front photo, or the car symbol when no front shot was saved.
 struct CarThumbnail: View {
     var size: CGFloat = 52
+    var image: UIImage? = nil
 
     var body: some View {
-        Image(systemName: "car.side")
-            .font(.system(size: size * 0.42))
-            .foregroundStyle(Theme.textSecondary.opacity(0.7))
-            .frame(width: size, height: size)
-            .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.thumbRadius, style: .continuous))
-            .accessibilityHidden(true)
+        let shape = RoundedRectangle(cornerRadius: Theme.thumbRadius, style: .continuous)
+        Group {
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipped()
+                    .clipShape(shape)
+            } else {
+                Image(systemName: "car.side")
+                    .font(.system(size: size * 0.42))
+                    .foregroundStyle(Theme.textSecondary.opacity(0.7))
+                    .frame(width: size, height: size)
+                    .background(Theme.fill, in: shape)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
