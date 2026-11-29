@@ -6,6 +6,8 @@ struct ListingStepView: View {
     let service: any AppraisalService
     let onClose: () -> Void
     let onSignIn: () -> Void
+    /// The chosen screenshot, which becomes the check's thumbnail.
+    let onScreenshot: (UIImage) -> Void
     let onRead: (ListingDetails) -> Void
     let onTypeInstead: () -> Void
 
@@ -111,6 +113,7 @@ struct ListingStepView: View {
         screenshotData = data
         screenshot = image
         error = nil
+        onScreenshot(image)
     }
 
     private func retry() {

@@ -3,7 +3,8 @@ import UIKit
 
 /// The walk-around photos, kept on the phone only: one JPEG per shot at
 /// `Documents/Photos/<check id>/<shot index>.jpg`, where the index is the shot's place in
-/// `WalkAroundShot.all`. A skipped shot has no file.
+/// `WalkAroundShot.all`. A skipped shot has no file. The same folder holds `listing.jpg`, the
+/// square thumbnail cut from the ad's screenshot (`ListingThumbnail`).
 ///
 /// Every function is safe to call off the main thread.
 enum PhotoStore {
@@ -31,6 +32,19 @@ enum PhotoStore {
         FileManager.default.fileExists(atPath: fileURL(checkID: checkID, index: index).path())
     }
 
+    /// Writes the thumbnail cut from the ad's screenshot to `Documents/Photos/<checkID>/listing.jpg`,
+    /// replacing any thumbnail already there and creating the folder.
+    static func saveListingThumbnail(_ image: UIImage, checkID: UUID) throws {
+        guard let data = image.jpegData(compressionQuality: jpegQuality) else { throw CocoaError(.fileWriteUnknown) }
+        try FileManager.default.createDirectory(at: folder(checkID), withIntermediateDirectories: true)
+        try data.write(to: listingThumbnailURL(checkID), options: .atomic)
+    }
+
+    /// The thumbnail cut from the ad's screenshot, or nil when the check has none.
+    static func listingThumbnail(checkID: UUID) -> UIImage? {
+        UIImage(contentsOfFile: listingThumbnailURL(checkID).path())
+    }
+
     /// The JPEG bytes of every shot, always one entry per shot in `WalkAroundShot.all` order. A
     /// skipped shot is empty `Data()`, so positions never shift.
     static func allData(checkID: UUID) -> [Data] {
@@ -53,6 +67,10 @@ enum PhotoStore {
 
     private static func fileURL(checkID: UUID, index: Int) -> URL {
         folder(checkID).appending(path: "\(index).jpg", directoryHint: .notDirectory)
+    }
+
+    private static func listingThumbnailURL(_ checkID: UUID) -> URL {
+        folder(checkID).appending(path: "listing.jpg", directoryHint: .notDirectory)
     }
 
     /// The image as an upright JPEG with its long edge at most `maxLongEdge` pixels.

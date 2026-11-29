@@ -15,7 +15,7 @@ struct AppIconMark: View {
     }
 }
 
-/// The front photo, or the car symbol when no front shot was saved.
+/// The check's picture (see `CheckThumbnail`), or the car symbol when it has none.
 struct CarThumbnail: View {
     var size: CGFloat = 52
     var image: UIImage? = nil

@@ -139,9 +139,9 @@ struct HomeView: View {
 private struct HomeRow: View {
     let check: CarCheck
 
-    @State private var frontPhoto: UIImage?
-    private static let thumbnails: NSCache<NSUUID, UIImage> = {
-        let cache = NSCache<NSUUID, UIImage>()
+    @State private var thumbnail: UIImage?
+    private static let thumbnails: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
         cache.countLimit = 100
         return cache
     }()
@@ -149,7 +149,7 @@ private struct HomeRow: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack(spacing: 12) {
-                CarThumbnail(size: 52, image: frontPhoto)
+                CarThumbnail(size: 52, image: thumbnail)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(check.listing.title)
                         .font(.headline)
@@ -176,23 +176,26 @@ private struct HomeRow: View {
         .padding(.horizontal, Theme.margin)
         .padding(.vertical, 18)
         .contentShape(Rectangle())
-        .task(id: check.photosTaken) { await loadFrontPhoto() }
+        .task(id: thumbnailKey) { await loadThumbnail() }
     }
 
-    private func loadFrontPhoto() async {
-        let checkID = check.id
-        let key = checkID as NSUUID
+    /// Changes when the check moves on a step or takes photos, so a thumbnail saved on the listing
+    /// step or a new front photo shows up.
+    private var thumbnailKey: String { "\(check.id.uuidString)-\(check.step.rawValue)-\(check.photosTaken)" }
+
+    private func loadThumbnail() async {
+        let key = thumbnailKey as NSString
         if let cached = Self.thumbnails.object(forKey: key) {
-            frontPhoto = cached
+            thumbnail = cached
             return
         }
 
-        let thumbnail = await Task.detached(priority: .utility) {
-            PhotoStore.image(checkID: checkID, index: 0)?
-                .preparingThumbnail(of: CGSize(width: 156, height: 156))
+        let check = check
+        let image = await Task.detached(priority: .utility) {
+            CheckThumbnail.image(for: check, side: 156)
         }.value
-        if let thumbnail { Self.thumbnails.setObject(thumbnail, forKey: key) }
-        if !Task.isCancelled { frontPhoto = thumbnail }
+        if let image { Self.thumbnails.setObject(image, forKey: key) }
+        if !Task.isCancelled { thumbnail = image }
     }
 
     private var price: (value: Int, caption: String)? {
