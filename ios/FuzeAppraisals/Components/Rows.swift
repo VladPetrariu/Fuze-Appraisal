@@ -154,7 +154,7 @@ struct GhostCard: View {
                 .minimumScaleFactor(0.85)
             Spacer(minLength: 0)
             Text(Format.dollars(ad.price))
-                .font(Theme.serif(17))
+                .font(Theme.display(17, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Theme.textSecondary)
         }
@@ -193,9 +193,6 @@ struct InfoBox: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(Theme.surfaceSubtle, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.separator)
-        }
+        .background(Theme.surfaceSubtle, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
     }
 }

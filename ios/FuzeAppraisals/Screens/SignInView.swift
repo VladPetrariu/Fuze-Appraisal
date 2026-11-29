@@ -22,7 +22,7 @@ struct SignInView: View {
             VStack(spacing: 0) {
                 AppIconMark(size: 96)
                 Text("Fuze Appraisals")
-                    .font(Theme.serif(38, relativeTo: .largeTitle))
+                    .font(Theme.display(38, relativeTo: .largeTitle))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -54,7 +54,7 @@ struct SignInView: View {
                 }
                 .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
                 .frame(height: Theme.buttonHeight)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(Capsule())
                 .disabled(isSigningIn)
                 .opacity(isSigningIn ? 0.5 : 1)
 

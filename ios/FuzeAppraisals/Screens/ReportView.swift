@@ -54,7 +54,7 @@ struct ReportView: View {
                 CarThumbnail(size: 60, image: frontPhoto)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(check.listing.title)
-                        .font(Theme.serif(24, relativeTo: .title2))
+                        .font(Theme.display(24, relativeTo: .title2))
                         .foregroundStyle(Theme.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     Text(metaLine).font(.subheadline).foregroundStyle(Theme.textSecondary)
@@ -65,7 +65,7 @@ struct ReportView: View {
             if let flag = report.redFlag {
                 Chip(text: "Red flag", symbol: "exclamationmark.triangle", tone: .bad).padding(.top, 20)
                 Text("Hold your offer")
-                    .font(Theme.serif(44, relativeTo: .largeTitle))
+                    .font(Theme.display(44, relativeTo: .largeTitle))
                     .foregroundStyle(Theme.textPrimary)
                     .padding(.top, 6)
                 Text("Ask the seller about the difference first.")
@@ -76,7 +76,7 @@ struct ReportView: View {
             } else if let offer = report.offer {
                 Text("Offer").font(.subheadline).foregroundStyle(Theme.textSecondary).padding(.top, 24)
                 Text(Format.dollars(offer))
-                    .font(Theme.serif(76, relativeTo: .largeTitle))
+                    .font(Theme.display(76, relativeTo: .largeTitle))
                     .monospacedDigit()
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
@@ -247,9 +247,9 @@ private struct RedFlagBox: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(Theme.badBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.badBackground, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.badBorder)
+            RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.badBorder)
         }
         .accessibilityElement(children: .combine)
     }

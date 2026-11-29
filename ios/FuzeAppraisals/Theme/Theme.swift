@@ -1,25 +1,32 @@
 import SwiftUI
 import UIKit
 
-/// Design tokens for direction B, "Ledger". Every colour, font and size the screens use lives
-/// here, so restyling the app means changing this file, not the screens. The values match the
-/// style guide on the design canvas (see notes/design-handoff.md).
+/// Design tokens. Every colour, font and size the screens use lives here, so restyling the app
+/// means changing this file, not the screens.
+///
+/// The look follows AllTrails' system in Fuze's colours: one bold sans for titles and big
+/// numbers, a violet-tinted near-black pill for the main action (pale lavender in dark mode),
+/// soft grey circles and boxes, and violet only for progress and highlights.
 enum Theme {
     // MARK: - Colour
 
+    /// Highlights: step progress, the offer marker, the complaint bar and the system tint.
     static let accentFill = Color.adaptive(light: 0x5B3FD6, dark: 0x6A4FE8)
     static let accentText = Color.adaptive(light: 0x5B3FD6, dark: 0xA898FF)
     static let accentSoft = Color.adaptive(light: 0x5B3FD6, lightAlpha: 0.22, dark: 0x6A4FE8, darkAlpha: 0.45)
-    static let background = Color.adaptive(light: 0xFFFFFF, dark: 0x0B0B0D)
-    static let surfaceSubtle = Color.adaptive(light: 0xF7F7F9, dark: 0x1A1A1F)
-    static let fill = Color.adaptive(light: 0xF1F1F4, dark: 0x1C1C21)
-    static let textPrimary = Color.adaptive(light: 0x111114, dark: 0xF4F4F6)
-    static let textSecondary = Color.adaptive(light: 0x5E5E66, dark: 0xA3A3AD)
-    static let separator = Color.adaptive(light: 0xE7E7EC, dark: 0x26262C)
-    static let rowSeparator = Color.adaptive(light: 0xEEEEF2, dark: 0x1F1F25)
-    static let track = Color.adaptive(light: 0xE2E2E8, dark: 0x2C2C33)
-    static let ghostOutline = Color.adaptive(light: 0xC9C9D1, dark: 0x3A3A42)
-    static let toast = Color.adaptive(light: 0x111114, dark: 0x2C2C33)
+    /// The main button and the text on it.
+    static let action = Color.adaptive(light: 0x1C1730, dark: 0xE7E1FF)
+    static let onAction = Color.adaptive(light: 0xFFFFFF, dark: 0x17122B)
+    static let background = Color.adaptive(light: 0xFFFFFF, dark: 0x0D0C11)
+    static let surfaceSubtle = Color.adaptive(light: 0xF4F4F6, dark: 0x17161D)
+    static let fill = Color.adaptive(light: 0xEFEEF2, dark: 0x232229)
+    static let textPrimary = Color.adaptive(light: 0x15131C, dark: 0xF5F4F8)
+    static let textSecondary = Color.adaptive(light: 0x64626D, dark: 0xA7A5B1)
+    static let separator = Color.adaptive(light: 0xE7E6EB, dark: 0x29282F)
+    static let rowSeparator = Color.adaptive(light: 0xEFEEF2, dark: 0x201F26)
+    static let track = Color.adaptive(light: 0xE6E5EB, dark: 0x2E2D35)
+    static let ghostOutline = Color.adaptive(light: 0xC9C8D1, dark: 0x3A3942)
+    static let toast = Color.adaptive(light: 0x1C1730, dark: 0x2E2D35)
 
     /// Behind the camera on the VIN and walk-around steps, in both modes.
     static let camera = Color(hex: 0x16161A)
@@ -39,24 +46,24 @@ enum Theme {
 
     static let margin: CGFloat = 20
     static let buttonHeight: CGFloat = 54
-    static let buttonRadius: CGFloat = 14
-    static let ghostRadius: CGFloat = 10
-    static let thumbRadius: CGFloat = 12
+    /// Boxes that sit on the page: notes, the red flag.
+    static let cardRadius: CGFloat = 16
+    static let ghostRadius: CGFloat = 12
+    static let thumbRadius: CGFloat = 14
     static let sheetRadius: CGFloat = 28
 
     // MARK: - Type
 
-    static let bigNumber = serif(68, relativeTo: .largeTitle)
-    static let largeTitle = serif(38, relativeTo: .largeTitle)
-    static let stepTitle = serif(32, relativeTo: .title1)
-    static let sheetTitle = serif(28, relativeTo: .title1)
-    static let sectionTitle = serif(21, relativeTo: .title3)
+    static let bigNumber = display(68, relativeTo: .largeTitle)
+    static let largeTitle = display(38, relativeTo: .largeTitle)
+    static let stepTitle = display(32, relativeTo: .title1)
+    static let sheetTitle = display(28, relativeTo: .title1)
+    static let sectionTitle = display(21, relativeTo: .title3)
 
-    /// New York, the serif built into iOS, at a base size that grows with Dynamic Type.
-    static func serif(_ size: CGFloat, relativeTo style: UIFont.TextStyle = .body) -> Font {
-        let system = UIFont.systemFont(ofSize: size, weight: .semibold)
-        let descriptor = system.fontDescriptor.withDesign(.serif) ?? system.fontDescriptor
-        let scaled = UIFontMetrics(forTextStyle: style).scaledFont(for: UIFont(descriptor: descriptor, size: size))
+    /// Bold SF Pro for titles and big numbers, at a base size that grows with Dynamic Type.
+    static func display(_ size: CGFloat, weight: UIFont.Weight = .bold, relativeTo style: UIFont.TextStyle = .body) -> Font {
+        let font = UIFont.systemFont(ofSize: size, weight: weight)
+        let scaled = UIFontMetrics(forTextStyle: style).scaledFont(for: font)
         return Font(scaled as CTFont)
     }
 }
