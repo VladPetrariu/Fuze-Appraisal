@@ -1,35 +1,16 @@
 import SwiftUI
 
-/// The app icon's mark: a rear-view mirror with a check inside. Same drawing as the icon PNGs.
-struct MirrorShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let unit = rect.width / 60
-        var path = Path()
-        path.move(to: CGPoint(x: 30 * unit, y: 9 * unit))
-        path.addLine(to: CGPoint(x: 30 * unit, y: 18 * unit))
-        path.addRoundedRect(
-            in: CGRect(x: 6 * unit, y: 18 * unit, width: 48 * unit, height: 22 * unit),
-            cornerSize: CGSize(width: 11 * unit, height: 11 * unit)
-        )
-        path.move(to: CGPoint(x: 21.5 * unit, y: 29.5 * unit))
-        path.addLine(to: CGPoint(x: 27 * unit, y: 34 * unit))
-        path.addLine(to: CGPoint(x: 38.5 * unit, y: 23.5 * unit))
-        return path.offsetBy(dx: rect.minX, dy: rect.minY)
-    }
-}
-
+/// The app icon (a car on a price tag with a gold check seal), for the sign-in screen and the
+/// PDF header. AppIconArt is the light AppIcon artwork at 512 px, masked like the Home Screen.
 struct AppIconMark: View {
     var size: CGFloat = 96
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous)
-            .fill(Theme.accentFill)
+        Image("AppIconArt")
+            .resizable()
+            .interpolation(.high)
             .frame(width: size, height: size)
-            .overlay {
-                MirrorShape()
-                    .stroke(.white, style: StrokeStyle(lineWidth: size * 0.043, lineCap: .round, lineJoin: .round))
-                    .frame(width: size * 0.64, height: size * 0.64)
-            }
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous))
             .accessibilityHidden(true)
     }
 }
