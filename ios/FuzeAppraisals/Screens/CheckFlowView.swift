@@ -31,6 +31,7 @@ struct CheckFlowView: View {
         case .sample:
             return MockAppraisalService(simulateRedFlag: demoRedFlag, simulatedError: simulatedError)
         case .live: return BackendAppraisalService(address: serverURL)
+        case .offlineDemo: return RecordedAppraisalService()
         }
     }
 

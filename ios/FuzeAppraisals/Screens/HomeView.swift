@@ -317,6 +317,9 @@ private struct AccountSheet: View {
     }
 
     private var serviceFooter: String {
+        if serviceMode == .offlineDemo {
+            return "Replays the demo car's saved results. Works with no internet. Currently uses sample Ford Focus results."
+        }
         let footer = "Sample data works offline. Live server sends your screenshot and photos to the backend, which doesn't keep them."
         return hasSessionToken ? footer : footer + " Switching to Live server asks you to sign in again."
     }

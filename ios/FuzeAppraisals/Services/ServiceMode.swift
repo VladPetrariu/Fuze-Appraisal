@@ -8,6 +8,8 @@ enum ServiceMode: String, CaseIterable, Identifiable {
     case sample
     /// `BackendAppraisalService`: the backend at the server address typed in Account.
     case live
+    /// `RecordedAppraisalService`: answers bundled with the app.
+    case offlineDemo
 
     var id: String { rawValue }
 
@@ -15,6 +17,7 @@ enum ServiceMode: String, CaseIterable, Identifiable {
         switch self {
         case .sample: "Sample data"
         case .live: "Live server"
+        case .offlineDemo: "Offline demo"
         }
     }
 }

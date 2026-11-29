@@ -1,0 +1,70 @@
+{
+  "checks" : [
+    {
+      "detail" : "Check digit is valid",
+      "id" : "53F29145-29C1-4472-A80D-BC1BC515D759",
+      "state" : "passed",
+      "title" : "VIN matches the ad"
+    },
+    {
+      "detail" : "Photo reads 128,140 km",
+      "id" : "41FA7864-DA71-4221-B83E-D62DCCEFF041",
+      "state" : "passed",
+      "title" : "Odometer matches the ad"
+    },
+    {
+      "detail" : "Ask for proof the work was done",
+      "id" : "8EA06CBA-4D4A-4061-9160-B8AFD8A8DA93",
+      "state" : "warning",
+      "title" : "12 recalls on this model"
+    }
+  ],
+  "condition" : "Good",
+  "inspectionGuide" : [
+    {
+      "detail" : "Your photo shows wear on the inside edge. Check the other three, and ask when the alignment was last done.",
+      "id" : "F775B88B-134A-45A2-8BAB-85AE98DDE12A",
+      "reason" : "From your walk-around photos.",
+      "source" : "photos",
+      "title" : "Look closely at the front left tire"
+    },
+    {
+      "detail" : "Pull away gently from a stop several times, then drive in stop-and-go traffic. Feel for shudder or hesitation.",
+      "id" : "D03AAFF8-D2A2-4BE0-A868-315B970672AF",
+      "reason" : "1,597 of 2,661 owner complaints about the 2014 Focus are about the powertrain.",
+      "source" : "model",
+      "title" : "Test the transmission"
+    },
+    {
+      "detail" : "Ask for the dealer receipts, or look the VIN up on the maker's recall page.",
+      "id" : "30D77A03-8F68-4987-B166-0A941C25717E",
+      "reason" : "12 recalls cover this model in NHTSA's records.",
+      "source" : "recall",
+      "title" : "Ask for proof of the recall work"
+    },
+    {
+      "detail" : "Ask the seller not to warm it up before you arrive. Listen for rattles at start-up and watch the warning lights.",
+      "id" : "4DF9E98F-CE51-4957-AEC7-938F7A74F05C",
+      "reason" : "A standard check for any used car.",
+      "source" : "standard",
+      "title" : "Start it from cold"
+    },
+    {
+      "detail" : "Look for drips where it was parked, and clean oil on the dipstick.",
+      "id" : "74130527-9753-44DA-A343-8D1B178EA97B",
+      "reason" : "A standard check for any used car.",
+      "source" : "standard",
+      "title" : "Look underneath and check the fluids"
+    }
+  ],
+  "offer" : 7600,
+  "privateHigh" : 8700,
+  "privateLow" : 7600,
+  "similarCars" : [
+    "2013 Mazda3 GS",
+    "2013 Hyundai Elantra GL",
+    "2012 Honda Civic LX"
+  ],
+  "tradeInHigh" : 6700,
+  "tradeInLow" : 5900
+}
