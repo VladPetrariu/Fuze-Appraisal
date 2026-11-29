@@ -110,23 +110,28 @@ struct ReportView: View {
                 SectionTitle(text: "Price and condition")
                 ValueRow(label: "Private sale", value: Format.range(report.privateLow, report.privateHigh))
                 ValueRow(label: "Trade-in", value: Format.range(report.tradeInLow, report.tradeInHigh))
-                ValueRow(label: "Condition", value: report.condition, valueNote: "from your photos", showsDivider: false)
+                ValueRow(
+                    label: "Condition", value: report.condition,
+                    valueNote: report.isGraded ? "from your photos" : nil, showsDivider: false
+                )
                 SectionTitle(text: "Checks")
                 checkRows(report.checks)
                 inspectionGuide(report.inspectionGuide)
                 photoSection
-                SectionTitle(text: "Same money, other cars")
-                ForEach(Array(report.similarCars.enumerated()), id: \.offset) { index, car in
-                    Text(car)
-                        .font(.body)
-                        .foregroundStyle(Theme.textPrimary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 14)
-                    if index < report.similarCars.count - 1 { RowDivider() }
+                if !report.similarCars.isEmpty {
+                    SectionTitle(text: "Same money, other cars")
+                    ForEach(Array(report.similarCars.enumerated()), id: \.offset) { index, car in
+                        Text(car)
+                            .font(.body)
+                            .foregroundStyle(Theme.textPrimary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 14)
+                        if index < report.similarCars.count - 1 { RowDivider() }
+                    }
                 }
             }
 
-            Text("Prices from past sales. Complaints and recalls from NHTSA and Transport Canada. An estimate, not a mechanical inspection.")
+            Text(Report.sourcesNote)
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
                 .padding(.top, 20)

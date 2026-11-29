@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// The backend's session token (#12), kept in the Keychain as one generic password: service
+/// The backend's session token, kept in the Keychain as one generic password: service
 /// `ca.bchacks.fuzeappraisals`, account `session`. It's readable after the first unlock and stays
 /// on this iPhone: it isn't copied to a new phone.
 enum Keychain {

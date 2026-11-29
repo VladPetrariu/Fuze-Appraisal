@@ -1,7 +1,7 @@
 import Foundation
 
-/// Why a call for an answer failed. The cases are a shared contract (#46): #8 maps the backend's
-/// answers onto them and #18 shows each one on screen, so the words for people live there.
+/// Why a call for an answer failed. `BackendAppraisalService` maps the backend's error codes onto
+/// these cases, and the screens show each one with the words below.
 enum AppraisalError: Error, Equatable {
     /// The backend couldn't read the ad in the screenshot (422 `unreadable_screenshot`).
     case unreadableScreenshot

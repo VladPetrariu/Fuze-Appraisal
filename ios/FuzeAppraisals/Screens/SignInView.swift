@@ -4,7 +4,7 @@ import SwiftUI
 /// One tap with Sign in with Apple. Checks stay on the phone.
 ///
 /// With Live server picked in Account, Apple's identity token goes to the backend, which checks it
-/// with Apple and answers with its own session token (#12). The token is kept in the Keychain and
+/// with Apple and answers with its own session token. The token is kept in the Keychain and
 /// sent on every call. With Sample data the app continues either way, so the Simulator works
 /// without an Apple ID.
 struct SignInView: View {
@@ -33,7 +33,7 @@ struct SignInView: View {
                     .multilineTextAlignment(.center)
                     .padding(.top, 8)
                 VStack(alignment: .leading, spacing: 14) {
-                    ValueLine(symbol: "chart.bar.xaxis", text: "Is the price fair? Checked against past sales.")
+                    ValueLine(symbol: "chart.bar.xaxis", text: "Is the price fair? Checked against similar past ads.")
                     ValueLine(symbol: "exclamationmark.triangle", text: "What breaks on this model, from owner complaints.")
                     ValueLine(symbol: "doc.text", text: "What to offer, with a report to back it up.")
                 }
@@ -112,7 +112,7 @@ struct SignInView: View {
             identityToken = token
         }
         #if DEBUG
-        // For testing the backend with curl (#12): the token lasts about 10 minutes.
+        // For testing the backend with curl: the token lasts about 10 minutes.
         print("SignInView: Apple identity token (DEBUG builds only):\n\(identityToken)")
         #endif
 

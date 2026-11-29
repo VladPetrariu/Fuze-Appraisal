@@ -33,20 +33,22 @@ struct PriceStepView: View {
                 .minimumScaleFactor(0.6)
             PriceBar(range: precheck.range, asking: asking).padding(.top, 14)
             if precheck.isThin {
-                InfoBox(text: "Only \(precheck.comparableCount) past ads for this trim, so the range is wide. Lean on the test drive.")
+                InfoBox(text: "Only \(Format.count(precheck.comparableCount, "similar past ad")), so the range is wide. Lean on the test drive.")
                     .padding(.top, 16)
             } else {
-                Text("Compared with \(Format.number(precheck.comparableCount)) similar past ads.")
+                Text("Compared with \(Format.count(precheck.comparableCount, "similar past ad")).")
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.top, 12)
             }
-            SectionDivider().padding(.top, 24)
-            SectionTitle(text: "Similar past ads")
-            VStack(spacing: 8) {
-                ForEach(precheck.pastAds) { GhostCard(ad: $0) }
+            if !precheck.pastAds.isEmpty {
+                SectionDivider().padding(.top, 24)
+                SectionTitle(text: "Similar past ads")
+                VStack(spacing: 8) {
+                    ForEach(precheck.pastAds) { GhostCard(ad: $0) }
+                }
+                .padding(.top, 10)
             }
-            .padding(.top, 10)
         }
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 24)

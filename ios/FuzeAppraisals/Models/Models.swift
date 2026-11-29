@@ -158,6 +158,12 @@ struct Report: Codable, Equatable {
     /// What to check in person, most important first: anything the photos showed, then this
     /// model's known problems, recalls and standard checks. Optional so older saved reports load.
     var inspectionGuide: [InspectionStep]?
+
+    /// False when there were no photos to grade (the backend then sends "Not graded").
+    var isGraded: Bool { condition != "Not graded" }
+
+    /// Where the report's numbers come from, under the report and on the PDF.
+    static let sourcesNote = "Prices from similar past private-sale ads. Complaints and recalls from NHTSA and Transport Canada. An estimate, not a mechanical inspection."
 }
 
 /// One car someone is looking at, from the listing to the report.

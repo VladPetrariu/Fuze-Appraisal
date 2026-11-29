@@ -57,12 +57,14 @@ struct WhatToCheckStepView: View {
 
             if precheck.recalls > 0 {
                 SectionTitle(text: "Recalls")
-                ListRow(symbol: "wrench.and.screwdriver", text: "\(precheck.recalls) recalls. Ask for proof the work was done.", tone: .warning, showsDivider: false)
+                ListRow(symbol: "wrench.and.screwdriver", text: "\(Format.count(precheck.recalls, "recall")). Ask for proof the work was done.", tone: .warning, showsDivider: false)
             }
 
-            SectionTitle(text: "Ask the seller")
-            ForEach(Array(precheck.questions.enumerated()), id: \.offset) { index, question in
-                ListRow(symbol: "bubble.left", text: question, showsDivider: index < precheck.questions.count - 1)
+            if !precheck.questions.isEmpty {
+                SectionTitle(text: "Ask the seller")
+                ForEach(Array(precheck.questions.enumerated()), id: \.offset) { index, question in
+                    ListRow(symbol: "bubble.left", text: question, showsDivider: index < precheck.questions.count - 1)
+                }
             }
         }
         .padding(.horizontal, Theme.margin)

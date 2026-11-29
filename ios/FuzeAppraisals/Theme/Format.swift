@@ -35,6 +35,11 @@ enum Format {
         "\(dollars(low)) to \(dollars(high))"
     }
 
+    /// "1 recall", "12 recalls", "1,240 past ads". `plural` defaults to the singular plus "s".
+    static func count(_ value: Int, _ singular: String, plural: String? = nil) -> String {
+        "\(number(value)) \(value == 1 ? singular : (plural ?? singular + "s"))"
+    }
+
     /// Rounds to the nearest hundred dollars.
     static func hundreds(_ value: Double) -> Int {
         Int((value / 100).rounded()) * 100

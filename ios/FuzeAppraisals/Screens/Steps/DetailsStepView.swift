@@ -19,7 +19,7 @@ struct DetailsStepView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         StepTitle(
                             title: "Is this right?",
-                            subtitle: listing.make.isEmpty ? "Type what the ad says." : "Read from your screenshot. Tap a row to fix it."
+                            subtitle: listing.make.isEmpty ? "Type what the ad says." : "Check each row against the ad. Tap a row to fix it."
                         )
                         VStack(spacing: 0) {
                             SectionDivider()
@@ -34,7 +34,7 @@ struct DetailsStepView: View {
                         }
                         .padding(.top, 24)
 
-                        Label("Read on the way in, never stored off your phone.", systemImage: "lock")
+                        Label("Read on the way in. The server doesn't keep it.", systemImage: "lock")
                             .font(.footnote)
                             .foregroundStyle(Theme.textSecondary)
                             .padding(.top, 16)

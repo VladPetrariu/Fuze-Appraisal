@@ -68,17 +68,21 @@ struct CheckingView: View {
 
     private var lines: [Line] {
         let precheck = check.precheck
-        let recalls = precheck?.recalls ?? 0
-        let ads = Format.number(precheck?.comparableCount ?? 0)
+        let recalls = Format.count(precheck?.recalls ?? 0, "recall")
+        let ads = Format.count(precheck?.comparableCount ?? 0, "past ad")
         let complaints: Line = precheck?.complaints.map {
-            Line(doing: "Sorting \(Format.number($0.total)) owner complaints", done: "Sorted \(Format.number($0.total)) owner complaints")
+            let count = Format.count($0.total, "owner complaint")
+            return Line(doing: "Sorting \(count)", done: "Sorted \(count)")
         } ?? Line(doing: "Searching the complaint records", done: "Searched the complaint records")
+        let photos: Line = check.photosTaken > 0
+            ? Line(doing: "Grading \(Format.count(check.photosTaken, "photo"))", done: "Graded \(Format.count(check.photosTaken, "photo"))")
+            : Line(doing: "Checking for photos", done: "No photos to grade")
         return [
             Line(doing: "Decoding the VIN", done: "Decoded the VIN"),
             complaints,
-            Line(doing: "Checking \(recalls) recalls", done: "Checked \(recalls) recalls"),
-            Line(doing: "Grading \(check.photosTaken) photos", done: "Graded \(check.photosTaken) photos"),
-            Line(doing: "Comparing \(ads) past ads", done: "Compared \(ads) past ads"),
+            Line(doing: "Checking \(recalls)", done: "Checked \(recalls)"),
+            photos,
+            Line(doing: "Comparing \(ads)", done: "Compared \(ads)"),
             Line(doing: "Writing your report", done: "Wrote your report"),
         ]
     }

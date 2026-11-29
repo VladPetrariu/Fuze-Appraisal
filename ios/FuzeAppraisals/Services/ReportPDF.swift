@@ -92,7 +92,13 @@ struct ReportPDFPage: View {
             VStack(spacing: 0) {
                 pdfRow("Private sale", Format.range(report.privateLow, report.privateHigh))
                 pdfRow("Trade-in", Format.range(report.tradeInLow, report.tradeInHigh))
-                pdfRow("Condition", "\(report.condition), from \(check.photosTaken) photos", last: true)
+                pdfRow(
+                    "Condition",
+                    report.isGraded && check.photosTaken > 0
+                        ? "\(report.condition), from \(Format.count(check.photosTaken, "photo"))"
+                        : report.condition,
+                    last: true
+                )
             }
             .frame(maxWidth: .infinity)
         }
@@ -119,12 +125,14 @@ struct ReportPDFPage: View {
                 if let flag = report.redFlag {
                     Text(flag.detail).font(.system(size: 11.5)).foregroundStyle(Theme.badText).padding(.top, 4)
                 }
-                Text("Same money, other cars")
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
-                    .padding(.top, 16)
-                    .padding(.bottom, 4)
-                ForEach(report.similarCars, id: \.self) { car in
-                    Text(car).font(.system(size: 11.5)).padding(.vertical, 2)
+                if !report.similarCars.isEmpty {
+                    Text("Same money, other cars")
+                        .font(.system(size: 16, weight: .semibold, design: .serif))
+                        .padding(.top, 16)
+                        .padding(.bottom, 4)
+                    ForEach(report.similarCars, id: \.self) { car in
+                        Text(car).font(.system(size: 11.5)).padding(.vertical, 2)
+                    }
                 }
             }
             .frame(width: 196, alignment: .leading)
@@ -185,7 +193,7 @@ struct ReportPDFPage: View {
         VStack(spacing: 0) {
             Rectangle().fill(rule).frame(height: 1)
             HStack(alignment: .top) {
-                Text("Prices from past sales. Complaints and recalls from NHTSA and Transport Canada. An estimate, not a mechanical inspection.")
+                Text(Report.sourcesNote)
                 Spacer(minLength: 16)
                 Text("Page 1 of 1")
             }
