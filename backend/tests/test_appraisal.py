@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from app import sample_data, schemas
 from app.main import app
 from app.schemas import CarCheck, ComplaintSummary, PriceRange
-from app.services import appraisal, condition, pricing, safety, similar, vin
+from app.services import appraisal, condition, pricing, safety, similar, tradein, vin
 from app.services import precheck as precheck_service
 from app.settings import Settings, get_settings
 
@@ -381,7 +381,8 @@ def test_a_clean_check_gets_the_p25_offer_and_the_ranges(client, claude):
     sample = sample_data.focus_precheck.range
     assert report["offer"] == min(sample.p25, FOCUS["askingPrice"])
     assert (report["privateLow"], report["privateHigh"]) == (sample.p25, sample.p75)
-    assert (report["tradeInLow"], report["tradeInHigh"]) == (5_900, 6_700)  # MockData's factors
+    # The trade-in model (#27) at "Good", below the private range; retraining it can change these.
+    assert (report["tradeInLow"], report["tradeInHigh"]) == (4_400, 5_800)
     assert report["condition"] == "Good"
     assert report["redFlag"] is None
     # Real results from comps.parquet at the sample's P50; retraining #5 can change them.
@@ -400,6 +401,28 @@ def test_similar_cars_failing_never_fails_the_report(client, claude, monkeypatch
     report = report_of(client, photos=all_photos())
     assert report["similarCars"] == []
     assert report["offer"] is not None
+
+
+def test_trade_in_failing_never_fails_the_report(client, claude, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(tradein, "trade_in_estimate", broken)
+    report = report_of(client, photos=all_photos())
+    assert (report["tradeInLow"], report["tradeInHigh"]) == (5_900, 6_700)  # MockData's factors
+    assert report["offer"] is not None
+
+
+def test_a_car_the_trade_in_model_cant_price_gets_the_placeholder(client, claude):
+    # No auction sales of this car: trade_in_estimate() falls back to MockData's factors.
+    report = report_of(client, check_with(listing={"make": "Nosuchmake", "model": "Nothing"}))
+    assert (report["tradeInLow"], report["tradeInHigh"]) == (5_900, 6_700)
+
+
+def test_with_no_photos_the_trade_in_assumes_a_typical_condition(client, claude):
+    report = report_of(client)
+    assert report["condition"] == "Not graded"
+    assert (report["tradeInLow"], report["tradeInHigh"]) == (4_400, 5_800)  # priced as "Good"
 
 
 def test_after_an_odometer_red_flag_similar_cars_use_the_repriced_price(client, claude, monkeypatch):

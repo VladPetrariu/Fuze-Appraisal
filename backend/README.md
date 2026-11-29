@@ -190,7 +190,10 @@ app polls `GET /v1/appraisal/{jobId}` every 1.5 s. The job (`app/services/apprai
    model's top complaint area, recall proof, then two standard checks. Numbers come from the
    data. Any Claude text with a digit in it is dropped or replaced with MockData's wording.
 
-Placeholder: the trade-in range is MockData's P25 × 0.78 to P75 × 0.77 until #27.
+The trade-in range comes from #27 (`services/tradein.py`) at the ad's kilometres, with body type and
+transmission unknown. "Not graded" is priced as a typical ("Good") car. When the model has too few
+similar sales, its range isn't below the private one, or anything fails, it's MockData's P25 × 0.78
+to P75 × 0.77.
 `similarCars` comes from #28 (`services/similar.py`): up to three other models of the same
 body type whose typical asking price is within 10% of this car's P50 (the repriced P50 after
 an odometer red flag), each as "2013 Honda Fit · about $11,900". A mainstream car never gets
