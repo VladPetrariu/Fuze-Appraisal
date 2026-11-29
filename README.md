@@ -31,7 +31,7 @@ Checks are saved on the phone, so step 4 can be done at home and steps 5 and 6 a
 ## Where every number comes from
 
 Claude never sets a price. The range, the offer, the trade-in range and the comparisons come from
-the price model and past ads. Claude reads the screenshot and the photos and writes the advice,
+the price models and past ads. Claude reads the screenshot and the photos and writes the advice,
 and any line it writes that contains a digit is dropped or replaced with fixed wording, so the
 numbers in the report's text come from the data too.
 
@@ -47,7 +47,7 @@ numbers in the report's text come from the data too.
 | Condition, odometer reading, photo findings | One Claude vision call sees every photo with its shot name. Miles are converted to kilometres in code. | `backend/app/services/condition.py` |
 | Offer | The lower of P25 and the asking price. No offer when there's a red flag. | `backend/app/services/appraisal.py` |
 | Red flags | The VIN's check digit is wrong; the VIN's year or maker differs from the ad; the odometer photo differs from the ad by more than 5% and 3,000 km (the range is then repriced at the photo's kilometres). | `backend/app/services/appraisal.py` |
-| Trade-in range | A rule on the private-sale range for now: 78% of P25 to 77% of P75. A trade-in model trained on wholesale auction sales is in `tradein.py` but isn't called yet. | `backend/app/services/appraisal.py`, `backend/app/services/tradein.py` |
+| Trade-in range | A trade-in model: LightGBM P25 and P75 models trained on 530,731 US wholesale auction sales (2014 to 2015, in 2026 Canadian dollars) using make, model, age, kilometres and the photo condition. When it has too few similar sales, or its range doesn't come out below the private-sale range, the report uses 78% of P25 to 77% of P75 instead. | `backend/app/services/tradein.py`, `backend/app/services/appraisal.py` |
 | Same money, other cars | Up to three other models of the same body type, within two model years, with at least 20 private ads and a typical asking price within 10% of this car's middle price. A mainstream car never gets premium makes. | `backend/app/services/similar.py` |
 
 ## How accurate is it?
@@ -203,13 +203,15 @@ changes.
 | [NHTSA vPIC, complaints and recalls APIs](https://www.nhtsa.gov/nhtsa-datasets-and-apis) | VIN decode, owner complaints, recalls |
 | [Transport Canada recalls API](https://tc.canada.ca/en/road-transportation/motor-vehicle-safety/motor-vehicle-safety-recalls-database) | Canadian recall count, fetched and cached alongside NHTSA's (the app shows NHTSA's count) |
 | [FRED used cars and trucks price index](https://fred.stlouisfed.org/series/CUSR0000SETA02) and the [Bank of Canada USD/CAD rate](https://www.bankofcanada.ca/valet/docs) | Converting past US prices to 2026 Canadian dollars |
-| [Vehicle Sales Data](https://www.kaggle.com/datasets/syedanwarafridi/vehicle-sales-data) (Kaggle) | Training the trade-in model (not used in reports yet) |
+| [Vehicle Sales Data](https://www.kaggle.com/datasets/syedanwarafridi/vehicle-sales-data) (Kaggle) | Training the trade-in model |
 
 ## Known limits
 
 - Prices come from asking prices in past US ads, not final sale prices, converted to Canadian
   dollars. The range is wide for rare cars, and the app says so.
-- The trade-in range is a rule on the private-sale range until the trade-in model is wired in.
+- The trade-in model learns from 2014 to 2015 US auction prices. Where it has too few similar
+  sales, the trade-in range is a fixed share of the private-sale range, and the report doesn't
+  say which of the two it used.
 - Title status (salvage, rebuilt) isn't checked.
 - Photo grading needs Claude: if that call fails or times out, the appraisal fails with "Couldn't
   grade the photos. Try again." The price check falls back to fixed advice and never fails

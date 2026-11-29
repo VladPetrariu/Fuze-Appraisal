@@ -227,7 +227,7 @@ curl -s localhost:8000/v1/appraisal/<jobId> | python -m json.tool
 
 ## Price model (#5)
 
-Every price range comes from five LightGBM quantile boosters in `models/`: P10, P25, P50, P75
+The private-sale range comes from five LightGBM quantile boosters in `models/`: P10, P25, P50, P75
 and P90 of `log(price_cad)`, trained on private sellers' ads in the clean Craigslist table from
 #24 (2026 CAD). Past ads and similar cars show prices straight from that table. Claude never sets
 a price.

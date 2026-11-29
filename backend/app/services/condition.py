@@ -9,7 +9,7 @@ WalkAroundShot.all order. It answers with:
 - modelTest: a test-drive check for the area this model's owners complain about most
 
 Claude never estimates a price or a value. Apart from the odometer reading it takes off the
-dashboard photo, every number in the report comes from code: the price model, the ads table,
+dashboard photo, every number in the report comes from code: the price models, the ads table,
 NHTSA or the ad. A finding or model test with a digit in it is dropped, and the report uses the
 fixed wording instead.
 
