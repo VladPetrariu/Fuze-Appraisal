@@ -6,7 +6,7 @@ struct ReportView: View {
     let onDone: () -> Void
 
     @State private var pdfURL: URL?
-    @State private var frontPhoto: UIImage?
+    @State private var thumbnail: UIImage?
     @State private var photos: [UIImage?] = []
 
     var body: some View {
@@ -51,7 +51,7 @@ struct ReportView: View {
     private func content(report: Report, precheck: Precheck, asking: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 14) {
-                CarThumbnail(size: 60, image: frontPhoto)
+                CarThumbnail(size: 60, image: thumbnail)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(check.listing.title)
                         .font(Theme.display(24, relativeTo: .title2))
@@ -141,20 +141,15 @@ struct ReportView: View {
     }
 
     private func loadPhotos() async {
-        let checkID = check.id
-        let (front, grid) = await Task.detached(priority: .userInitiated) {
-            var front: UIImage?
-            let grid = WalkAroundShot.all.indices.map { index -> UIImage? in
-                guard let image = PhotoStore.image(checkID: checkID, index: index) else { return nil }
-                if index == 0 {
-                    front = image.preparingThumbnail(of: CGSize(width: 180, height: 180))
-                }
-                return image.preparingThumbnail(of: CGSize(width: 300, height: 300))
+        let check = check
+        let (header, grid) = await Task.detached(priority: .userInitiated) {
+            let grid = WalkAroundShot.all.indices.map { index in
+                PhotoStore.image(checkID: check.id, index: index)?.preparingThumbnail(of: CGSize(width: 300, height: 300))
             }
-            return (front, grid)
+            return (CheckThumbnail.image(for: check, side: 180), grid)
         }.value
         guard !Task.isCancelled else { return }
-        frontPhoto = front
+        thumbnail = header
         photos = grid
     }
 

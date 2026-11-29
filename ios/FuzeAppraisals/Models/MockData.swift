@@ -15,6 +15,16 @@ enum MockData {
         kilometres: 128_000, askingPrice: 8_400, seller: "Private", location: "Kelowna, BC"
     )
 
+    static let civicListing = ListingDetails(
+        year: 2016, make: "Honda", model: "Civic", trim: "LX",
+        kilometres: 96_000, askingPrice: 15_200, seller: "Private", location: "Kelowna, BC"
+    )
+
+    static let outbackListing = ListingDetails(
+        year: 2015, make: "Subaru", model: "Outback", trim: "2.5i",
+        kilometres: 152_000, askingPrice: 21_500, seller: "Dealer", location: "West Kelowna, BC"
+    )
+
     static let standardChecks = [
         StandardCheck(symbol: "circle.circle", title: "Tires", detail: "Even wear across each tire, and plenty of tread."),
         StandardCheck(symbol: "magnifyingglass", title: "Rust", detail: "Wheel arches, rocker panels and under the doors."),
@@ -267,18 +277,30 @@ enum MockData {
 
         var civic = CarCheck(
             createdAt: now.addingTimeInterval(-3 * 86_400),
-            listing: ListingDetails(year: 2016, make: "Honda", model: "Civic", trim: "LX", kilometres: 96_000, askingPrice: 15_200, seller: "Private", location: "Kelowna, BC"),
+            listing: civicListing,
             step: .report, precheck: civicPrecheck, vin: "2HGFC2F50GH999999", photosTaken: 8
         )
         civic.report = report(for: civic)
 
         var outback = CarCheck(
             createdAt: now.addingTimeInterval(-6 * 86_400),
-            listing: ListingDetails(year: 2015, make: "Subaru", model: "Outback", trim: "2.5i", kilometres: 152_000, askingPrice: 21_500, seller: "Dealer", location: "West Kelowna, BC"),
+            listing: outbackListing,
             step: .report, precheck: outbackPrecheck, vin: "4S4BSAAC4F3999999", photosTaken: 8
         )
         outback.report = report(for: outback)
 
         return [focus, civic, outback]
+    }
+
+    /// The bundled photo of a sample check's car: SampleFocus, SampleCivic or SampleOutback in the
+    /// asset catalog. Matched on the listing, not the check's id (new each time the samples load),
+    /// so samples saved by an earlier build find their photos too.
+    static func sampleImageName(for check: CarCheck) -> String? {
+        let samples = [(focusListing, "SampleFocus"), (civicListing, "SampleCivic"), (outbackListing, "SampleOutback")]
+        let listing = check.listing
+        return samples.first { sample, _ in
+            sample.year == listing.year && sample.make == listing.make && sample.model == listing.model
+                && sample.kilometres == listing.kilometres && sample.askingPrice == listing.askingPrice
+        }?.1
     }
 }

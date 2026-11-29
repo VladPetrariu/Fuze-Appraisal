@@ -67,6 +67,7 @@ struct CheckFlowView: View {
                 service: service,
                 onClose: close,
                 onSignIn: signInAgain,
+                onScreenshot: saveListingThumbnail,
                 onRead: { details in
                     check.listing = details
                     go(.details)
@@ -140,6 +141,15 @@ struct CheckFlowView: View {
     }
 
     /// Close and save: keeps the check on Home when there's anything worth keeping.
+    /// Keeps a square crop of the car photo from the ad's screenshot as the check's thumbnail.
+    private func saveListingThumbnail(_ screenshot: UIImage) {
+        let checkID = check.id
+        Task.detached(priority: .utility) {
+            guard let thumbnail = ListingThumbnail.make(from: screenshot) else { return }
+            try? PhotoStore.saveListingThumbnail(thumbnail, checkID: checkID)
+        }
+    }
+
     private func close() {
         guard !check.listing.title.isEmpty else { return leave(message: nil) }
         check.step = step == .checking ? .walkAround : step
