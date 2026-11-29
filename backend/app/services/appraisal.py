@@ -45,7 +45,7 @@ from ..schemas import (
     RedFlag,
     Report,
 )
-from . import comps, condition, pricing, similar, vin
+from . import condition, pricing, similar, vin
 from . import precheck as precheck_service
 from .condition import Grading, Photo
 
@@ -162,6 +162,17 @@ async def _run(job: Job, check: CarCheck) -> None:
 # The report
 
 
+def similar_for(listing: ListingDetails, p50: int) -> list[str]:
+    """The report's "Same money, other cars". Never fails the report: [] on any error."""
+    if listing.year is None or not p50:
+        return []
+    try:
+        return similar.similar_cars(listing.make, listing.model, listing.year, p50, similar.listings())
+    except Exception:
+        logger.exception("Similar cars failed; the report goes on without them")
+        return []
+
+
 async def appraise(check: CarCheck, photos: Mapping[int, Photo]) -> Report:
     """The report for a check and its walk-around photos (keyed by WalkAroundShot.all index)."""
     listing = check.listing
@@ -178,12 +189,17 @@ async def appraise(check: CarCheck, photos: Mapping[int, Photo]) -> Report:
 
     photo_km = photo_kilometres(grading, listing.kilometres)
     odometer_flag = None
+    repriced = None
     if photo_km is not None and odometer_differs(listing.kilometres, photo_km):
         repriced = await asyncio.to_thread(pricing.predict_range, listing.model_copy(update={"kilometres": photo_km}))
         odometer_flag = odometer_red_flag(listing.kilometres, photo_km, repriced)
 
     red_flag = vin_red_flag(vin_result, listing) or odometer_flag
     price_range = precheck.range
+    # After an odometer red flag the car is priced at the photo's kilometres, so the same money
+    # is the repriced P50.
+    same_money = repriced.p50 if repriced is not None else price_range.p50
+    similar_cars = await asyncio.to_thread(similar_for, listing, same_money)
     return Report(
         offer=None if red_flag else min(price_range.p25, listing.askingPrice),
         privateLow=price_range.p25,
@@ -194,9 +210,7 @@ async def appraise(check: CarCheck, photos: Mapping[int, Photo]) -> Report:
         condition=grading.condition if grading else condition.NOT_GRADED,
         checks=checks(listing, precheck, vin_result, grading, photos, photo_km),
         # Other models that sell for about the same (#28); [] when none qualify.
-        similarCars=similar.similar_cars(
-            listing.make, listing.model, listing.year, price_range.p50, comps.load_comps()
-        ),
+        similarCars=similar_cars,
         redFlag=red_flag,
         inspectionGuide=inspection_guide(listing, precheck, grading, odometer_flag),
     )
