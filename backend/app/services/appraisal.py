@@ -45,7 +45,7 @@ from ..schemas import (
     RedFlag,
     Report,
 )
-from . import condition, pricing, vin
+from . import comps, condition, pricing, similar, vin
 from . import precheck as precheck_service
 from .condition import Grading, Photo
 
@@ -193,8 +193,10 @@ async def appraise(check: CarCheck, photos: Mapping[int, Photo]) -> Report:
         tradeInHigh=pricing.round_to(price_range.p75 * 0.77, 100),
         condition=grading.condition if grading else condition.NOT_GRADED,
         checks=checks(listing, precheck, vin_result, grading, photos, photo_km),
-        # Placeholder until #28: similar cars for the same money.
-        similarCars=[],
+        # Other models that sell for about the same (#28); [] when none qualify.
+        similarCars=similar.similar_cars(
+            listing.make, listing.model, listing.year, price_range.p50, comps.load_comps()
+        ),
         redFlag=red_flag,
         inspectionGuide=inspection_guide(listing, precheck, grading, odometer_flag),
     )

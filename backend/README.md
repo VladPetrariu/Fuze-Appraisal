@@ -187,8 +187,9 @@ app polls `GET /v1/appraisal/{jobId}` every 1.5 s. The job (`app/services/apprai
    model's top complaint area, recall proof, then two standard checks. Numbers come from the
    data. Any Claude text with a digit in it is dropped or replaced with MockData's wording.
 
-Placeholders: the trade-in range is MockData's P25 × 0.78 to P75 × 0.77 until #27, and
-`similarCars` is `[]` until #28. With no photos the report still completes, with condition
+Placeholder: the trade-in range is MockData's P25 × 0.78 to P75 × 0.77 until #27.
+`similarCars` comes from #28 (`services/similar.py`) and is `[]` when no car qualifies.
+With no photos the report still completes, with condition
 `"Not graded"`. If Claude fails or times out, the job fails with `upstream_unavailable`
 ("Couldn't grade the photos. Try again."). Photos stay on the job only while it runs. They're
 never written to disk or logged. Jobs are dropped 30 minutes after they start.

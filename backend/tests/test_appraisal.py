@@ -384,7 +384,8 @@ def test_a_clean_check_gets_the_p25_offer_and_the_ranges(client, claude):
     assert (report["tradeInLow"], report["tradeInHigh"]) == (5_900, 6_700)  # MockData's factors
     assert report["condition"] == "Good"
     assert report["redFlag"] is None
-    assert report["similarCars"] == []
+    # Real results from comps.parquet at the sample's P50; retraining #5 can change them.
+    assert report["similarCars"] == ["2012 Subaru Impreza", "2013 Honda Fit", "2013 Hyundai Accent"]
     assert titles(report) == ["VIN matches the ad", "Odometer matches the ad", "12 recalls on this model"]
     assert report["checks"][1]["detail"] == "Photo reads 128,140 km"
     assert [item["state"] for item in report["checks"]] == ["passed", "passed", "warning"]
