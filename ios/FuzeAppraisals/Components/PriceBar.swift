@@ -16,11 +16,17 @@ struct PriceBar: View {
     var animated = true
 
     @State private var settled = false
+    /// Measured widths of the two marker labels, so they never overlap. The defaults fit the
+    /// footnote size, for the PDF, which is drawn before anything is measured.
+    @State private var offerLabelWidth: CGFloat = 36
+    @State private var askingLabelWidth: CGFloat = 46
 
     var body: some View {
         VStack(spacing: 8) {
             GeometryReader { geometry in
                 let width = geometry.size.width
+                let offerX = offer.map { x($0, in: width) }
+                let askingX = settled || !animated ? x(asking, in: width) : 0
                 ZStack {
                     Rectangle()
                         .fill(Theme.track)
@@ -30,13 +36,19 @@ struct PriceBar: View {
                         .fill(Theme.accentSoft)
                         .frame(width: max(bandHeight, x(range.p75, in: width) - x(range.p25, in: width)), height: bandHeight)
                         .position(x: (x(range.p25, in: width) + x(range.p75, in: width)) / 2, y: trackY)
-                    if let offer {
-                        marker(at: x(offer, in: width), color: Theme.accentFill, label: "Offer", labelColor: Theme.accentText, width: width)
+                    if let offerX {
+                        marker(at: offerX, color: Theme.accentFill, width: width)
                     }
-                    marker(
-                        at: settled || !animated ? x(asking, in: width) : 0,
-                        color: Theme.textPrimary, label: "Asking", labelColor: Theme.textPrimary, width: width
-                    )
+                    marker(at: askingX, color: Theme.textPrimary, width: width)
+                    if labelsMarkers && size == .large {
+                        let centers = labelCenters(offerX: offerX, askingX: askingX, width: width)
+                        if let offerCenter = centers.offer {
+                            markerLabel("Offer", color: Theme.accentText, measured: $offerLabelWidth)
+                                .position(x: offerCenter, y: 9)
+                        }
+                        markerLabel("Asking", color: Theme.textPrimary, measured: $askingLabelWidth)
+                            .position(x: centers.asking, y: 9)
+                    }
                 }
             }
             .frame(height: height)
@@ -75,20 +87,49 @@ struct PriceBar: View {
         return width * fraction
     }
 
-    @ViewBuilder
-    private func marker(at x: CGFloat, color: Color, label: String, labelColor: Color, width: CGFloat) -> some View {
-        let clampedX = min(max(x, 1), width - 1)
+    private func marker(at x: CGFloat, color: Color, width: CGFloat) -> some View {
         Rectangle()
             .fill(color)
             .frame(width: 2, height: markerHeight)
-            .position(x: clampedX, y: trackY)
-        if labelsMarkers && size == .large {
-            Text(label)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(labelColor)
-                .fixedSize()
-                .position(x: min(max(clampedX, 24), width - 24), y: 9)
+            .position(x: min(max(x, 1), width - 1), y: trackY)
+    }
+
+    private func markerLabel(_ text: String, color: Color, measured: Binding<CGFloat>) -> some View {
+        Text(text)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(color)
+            .fixedSize()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured.wrappedValue = $0 }
+    }
+
+    /// Where each label sits: over its marker, pushed apart when the offer and the asking price
+    /// are close (the offer often equals the asking price on a great deal), and kept inside the bar.
+    private func labelCenters(offerX: CGFloat?, askingX: CGFloat, width: CGFloat) -> (offer: CGFloat?, asking: CGFloat) {
+        let askingHalf = askingLabelWidth / 2
+        guard let offerX else {
+            return (nil, min(max(askingX, askingHalf), width - askingHalf))
         }
+        let offerHalf = offerLabelWidth / 2
+        let offerFirst = offerX <= askingX
+        var left = offerFirst ? (x: offerX, half: offerHalf) : (x: askingX, half: askingHalf)
+        var right = offerFirst ? (x: askingX, half: askingHalf) : (x: offerX, half: offerHalf)
+        let needed = left.half + 8 + right.half
+        if right.x - left.x < needed {
+            let middle = (left.x + right.x) / 2
+            left.x = middle - needed / 2
+            right.x = middle + needed / 2
+        }
+        if left.x - left.half < 0 {
+            let shift = left.half - left.x
+            left.x += shift
+            right.x += shift
+        }
+        if right.x + right.half > width {
+            let shift = right.x + right.half - width
+            left.x -= shift
+            right.x -= shift
+        }
+        return offerFirst ? (left.x, right.x) : (right.x, left.x)
     }
 
     private var accessibilityText: String {

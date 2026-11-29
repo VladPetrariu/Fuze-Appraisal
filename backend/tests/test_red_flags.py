@@ -113,6 +113,6 @@ def test_asking_price_below_p10_adds_warning(monkeypatch):
     assert not any(item.title == "Asking price is far below similar cars" for item in ok_report.checks)
 
 
-@pytest.mark.skip(reason="Confirm with lead whether #9 implements rebuilt/salvage title red flags")
+@pytest.mark.skip(reason="Title status isn't checked yet: the listing reader doesn't read it (README, Known limits)")
 def test_rebuilt_or_salvage_title_flag():
     pass

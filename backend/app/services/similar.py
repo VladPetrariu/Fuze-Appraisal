@@ -19,7 +19,7 @@ import pandas as pd
 
 from .comps import display_model, load_comps
 # #24's helpers, by way of features.py, which finds ml/ when run from backend/.
-from .features import model_key, normalize_make
+from .features import normalize_names
 
 YEAR_WINDOW = 2
 MIN_ROWS = 20  # the app calls fewer comparable sales than this thin (Precheck.isThin)
@@ -61,7 +61,7 @@ RENAMED = {
 }
 FORD_VAN = {"econoline", "e150", "e250", "e350", "e450", "e550"}  # one van under many names
 
-# The issue's capitals, kept here: importing them from vin.py doesn't work from the repo root.
+# Makes written in capitals, as in vin.py, kept here: importing vin.py doesn't work from the repo root.
 CAPITAL_MAKES = {"BMW", "GMC", "MINI", "MG", "AMC", "SRT"}
 MAKE_TITLES = {"alfa-romeo": "Alfa Romeo", "aston-martin": "Aston Martin",
                "harley-davidson": "Harley-Davidson"}
@@ -148,7 +148,7 @@ def similar_cars(make: str, model: str, year: int, p50: int, listings: pd.DataFr
     if "seller_type" in table.columns:
         table = table[table["seller_type"] == PRIVATE_SELLER]
 
-    make_key, model_name = normalize_make(make), model_key(model)
+    make_key, model_name = normalize_names(make, model)
     premium_ok = make_key in PREMIUM_MAKES
     this_car = table[(table["make"] == make_key) & (table["model"] == model_name)]
     body_types = this_car["body_type"].dropna().astype(str)

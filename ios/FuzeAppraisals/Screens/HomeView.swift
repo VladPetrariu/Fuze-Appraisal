@@ -243,7 +243,7 @@ private struct EmptyHome: View {
     }
 }
 
-/// Account: where the answers come from, and the prototype's demo switches.
+/// Account: where the answers come from, the demo switches and sign out.
 private struct AccountSheet: View {
     @Environment(Session.self) private var session
     @Environment(CheckStore.self) private var store
@@ -255,7 +255,7 @@ private struct AccountSheet: View {
     @State private var showingDeleteError = false
     @State private var connection: ConnectionTest?
     @State private var connectionTask: Task<Void, Never>?
-    /// Whether the backend's session token is on this iPhone (#12), checked when Account opens.
+    /// Whether the backend's session token is on this iPhone, checked when Account opens.
     @State private var hasSessionToken = Keychain.load() != nil
 
     private enum ConnectionTest: Equatable {
@@ -311,9 +311,9 @@ private struct AccountSheet: View {
                         }
                     }
                 } header: {
-                    Text("Prototype")
+                    Text("Demo")
                 } footer: {
-                    Text("These failure and red-flag settings only affect sample data.")
+                    Text("The red flag and failure settings only change Sample data answers.")
                 }
                 Section {
                     Button("Sign out", role: .destructive) { session.signOut(); dismiss() }

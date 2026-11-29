@@ -4,10 +4,10 @@ Run from backend/, with internet, before the demo:
 
     python -m app.scripts.prewarm
 
-It looks up the six cars checked in #4 and decodes the app's sample VINs. Add the demo car from
-#31 the same way (its details are in the team's Drive folder and never go in the repo):
+It looks up the six cars checked in #4 and decodes the app's sample VINs. Add the demo car the
+same way before a demo (keep its VIN out of the repo):
 
-    python -m app.scripts.prewarm --car toyota rav4 2018 --vin <its VIN>
+    python -m app.scripts.prewarm --car <make> <model> <year> --vin <VIN>
 
 A cached answer stays fresh for a week, so running this again is quick; --refresh asks the
 APIs again anyway.

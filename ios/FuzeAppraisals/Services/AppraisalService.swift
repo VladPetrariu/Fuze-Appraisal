@@ -3,8 +3,9 @@ import Foundation
 /// The three calls the backend answers: read the listing screenshot, price the listing and list
 /// what to check, then grade the photos and write the report.
 ///
-/// The prototype uses `MockAppraisalService`. Wiring the FastAPI backend means writing one more
-/// type that conforms to this protocol; no screen changes.
+/// Three types answer them, picked in the Account sheet (`ServiceMode`): `BackendAppraisalService`
+/// (the FastAPI backend), `MockAppraisalService` (sample data, offline) and
+/// `RecordedAppraisalService` (offline demo). The screens only see this protocol.
 protocol AppraisalService {
     /// POST /v1/listing/read
     func readListing(screenshot: Data) async throws -> ListingDetails
@@ -15,9 +16,9 @@ protocol AppraisalService {
     func appraise(_ check: CarCheck, photos: [Data]) async throws -> Report
 }
 
-/// Canned answers with realistic waits, so the flow feels like the real thing.
+/// Sample data: canned answers with realistic waits, so the flow works with no server.
 struct MockAppraisalService: AppraisalService {
-    /// Prototype switch (Account sheet): makes the next report show an odometer red flag.
+    /// Demo switch (Account sheet): makes the next report show an odometer red flag.
     var simulateRedFlag = false
     var simulatedError: AppraisalError? = nil
 

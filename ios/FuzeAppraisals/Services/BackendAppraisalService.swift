@@ -1,12 +1,12 @@
 import Foundation
 import UIKit
 
-/// The FastAPI backend. The routes, field names and error format are the contract in #46; the JSON
-/// matches `Models.swift`. Every price comes from the backend's price model: this type only sends
+/// The FastAPI backend. The routes, field names and error format are in `backend/README.md`; the
+/// JSON matches `Models.swift`. Every price comes from the backend's price model: this type only sends
 /// what the person picked and decodes the answers.
 struct BackendAppraisalService: AppraisalService {
     let baseURL: URL
-    /// The backend's session token, sent as `Authorization: Bearer …` on every call (#12).
+    /// The backend's session token, sent as `Authorization: Bearer …` on every call.
     /// `init(address:)` reads it from the Keychain.
     var sessionToken: String?
 
@@ -82,7 +82,7 @@ struct BackendAppraisalService: AppraisalService {
     }
 
     /// POST /v1/auth/apple: swaps Sign in with Apple's identity token (the JWT as a string) for the
-    /// backend's session token (#12). A token the server turns down throws `.unauthorized` without
+    /// backend's session token. A token the server turns down throws `.unauthorized` without
     /// signing anyone out.
     func signIn(identityToken: String) async throws -> String {
         var request = try makeRequest("POST", "v1/auth/apple")

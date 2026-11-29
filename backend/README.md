@@ -1,8 +1,10 @@
 # Fuze Appraisals backend
 
-A FastAPI server for the iPhone app (Python 3.12): the screenshot reader (#6), the precheck
-(#7) and the appraisal jobs (#9). `app/sample_data.py` keeps the 2014 Ford Focus sample from
-`ios/FuzeAppraisals/Models/MockData.swift` for the tests' fixtures.
+A FastAPI server for the iPhone app (Python 3.12): Sign in with Apple, the screenshot reader,
+the precheck (price range, past ads, complaints, recalls, what to check) and the appraisal jobs
+(VIN, photo grading, red flags, the report). `app/sample_data.py` keeps the 2014 Ford Focus sample
+from `ios/FuzeAppraisals/Models/MockData.swift` for the tests' fixtures. Issue numbers below
+(#4, #9, ...) point to the GitHub issues each piece was built for.
 
 ## Run it locally
 
@@ -27,8 +29,8 @@ to try every route in the browser.
 Always run one server process (uvicorn's default; never `--workers 2` or more): the appraisal
 jobs live in that process's memory, so a second process wouldn't know the first one's jobs.
 
-On a Mac, `lightgbm` needs OpenMP before it can be imported (the price model, #5, uses it):
-`brew install libomp`. Nothing in the skeleton imports it yet.
+On a Mac, `lightgbm` needs OpenMP before it can be imported (the price model uses it):
+`brew install libomp`.
 
 ## Settings
 
@@ -37,7 +39,7 @@ from the root). Blank values mean "use the default". Never commit `.env`.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | blank | Claude API key, for reading screenshots and photos (#6 on). `/health` and the sample routes work without it. |
+| `ANTHROPIC_API_KEY` | blank | Claude API key, for reading screenshots, grading photos and the precheck's advice. Without it, `/health` and the precheck still work (fixed advice lines); listing reads and photo grading answer `503`. |
 | `AUTH_DISABLED` | off | `1` skips the session-token check on every `/v1` route, and every caller is `"dev"`. For local testing; never on the public server once the app signs in. |
 | `MAX_CHECKS_PER_DAY` | `20` | Appraisals allowed per person per day. Listing reads and prechecks share a cap of 5 times as many. |
 | `APPLE_BUNDLE_ID` | `ca.bchacks.fuzeappraisals` | The bundle ID Apple identity tokens must name as their audience. |
@@ -45,8 +47,8 @@ from the root). Blank values mean "use the default". Never commit `.env`.
 
 ## Routes
 
-The contract is in the pinned issue #46; the JSON matches `ios/FuzeAppraisals/Models/Models.swift`
-field for field (`app/schemas.py`).
+The JSON matches `ios/FuzeAppraisals/Models/Models.swift` field for field (`app/schemas.py`), and
+`tests/test_contract.py` fails if the two drift apart.
 
 | Route | Takes | Answers with |
 |---|---|---|
@@ -82,7 +84,8 @@ answers `500` `internal` ("Sign-in isn't set up on the server yet."), and so doe
 `/v1` route unless `AUTH_DISABLED=1`.
 
 Daily caps, counted per user in this process's memory (restarting the server, as every deploy
-does, starts them over; nothing else about anyone is stored):
+does, starts them over). Nothing about anyone is written to disk; the only other things kept are
+in memory until a restart: jobs for 30 minutes, and VIN decodes made during appraisals:
 
 - `POST /v1/appraisal`: `MAX_CHECKS_PER_DAY` (20) per person. The next one is `429`
   `rate_limited`. Every call that gets past sign-in counts, even one that turns out to be
@@ -216,17 +219,18 @@ curl -s localhost:8000/v1/appraisal/<jobId> | python -m json.tool
 | `app/auth.py` | Apple token checks, session tokens, `current_user` and the daily caps (#12) |
 | `app/routers/auth.py` | `POST /v1/auth/apple` (#12) |
 | `app/sample_data.py` | The sample answers |
-| `app/services/` | `safety.py` (#4), `pricing.py`, `comps.py`, `features.py` (#5), `listing.py` (#6), `precheck.py`, `advice.py` (#7), `appraisal.py`, `vin.py`, `condition.py` (#9) |
+| `app/services/` | `safety.py` (#4), `pricing.py`, `comps.py`, `features.py` (#5), `listing.py` (#6), `precheck.py`, `advice.py` (#7), `appraisal.py`, `vin.py`, `condition.py` (#9), `tradein.py` (#27), `similar.py` (#28) |
 | `models/` | LightGBM model files from #5 |
-| `tests/` | The contract test and its fixtures |
+| `tests/` | pytest suite: the contract, every route, sign-in and caps, pricing, safety records, the appraisal and red flags, with recorded NHTSA answers in `tests/fixtures/` |
 | `app/scripts/` | One-off commands, such as `prewarm.py` (#4) |
 | `.cache/` | Cached safety records and VIN decodes (#4); git-ignored, safe to delete |
 
 ## Price model (#5)
 
-Every price comes from five LightGBM quantile boosters in `models/`: P10, P25, P50, P75 and P90
-of `log(price_cad)`, trained on private sellers' ads in the clean Craigslist table from #24
-(2026 CAD). Claude never sets a price.
+The private-sale range comes from five LightGBM quantile boosters in `models/`: P10, P25, P50, P75
+and P90 of `log(price_cad)`, trained on private sellers' ads in the clean Craigslist table from
+#24 (2026 CAD). Past ads and similar cars show prices straight from that table. Claude never sets
+a price.
 
 | File | What it does |
 |---|---|
@@ -260,8 +264,8 @@ It takes about a minute. It keeps private sellers' ads only (`seller_type == "ow
 ask retail), trains only on rows where `is_test` is false (#25 scores the rest), drops reposts,
 uses the newest 10% of the training rows to pick the number of rounds, refits on all training
 rows, prints the holdout's median % error and P10-to-P90 share, and rewrites the seven files in
-`models/`. Commit them together; the server checks at startup that `price_meta.json` lists the
-features `features.py` builds.
+`models/`. Commit them together; when the server first loads the model it checks that
+`price_meta.json` lists the features `features.py` builds.
 
 ### How it prices
 
@@ -312,8 +316,8 @@ the lead's Render dashboard, not in this repo:
   go on before the app signs in with this server. `MAX_CHECKS_PER_DAY` is optional.
 - `AUTH_DISABLED=1` comes off for good once the app on the lead's phone has signed in with this
   server (#12). Until then everyone shares the `"dev"` allowance.
-- `ANTHROPIC_API_KEY` goes on when #6 merges. From then on every call spends the team's Claude
-  credits.
+- `ANTHROPIC_API_KEY` is needed for listing reads and photo grading. Every such call spends the
+  team's Claude credits.
 - Exactly one worker process and one instance: the appraisal jobs (#9) live in one process's
   memory, and a redeploy drops any job in flight. `--workers 1` stops uvicorn from picking up a
   `WEB_CONCURRENCY` the host might set.

@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// Whether the person has signed in. In Live server mode, signing in also swaps Apple's identity
-/// token for the backend's session token, kept in the Keychain (#12). Signing out removes it.
+/// token for the backend's session token, kept in the Keychain. Signing out removes it.
 @Observable
 final class Session {
     /// Posted when the backend turns the session token down (401). The app signs out, so the
@@ -42,7 +42,7 @@ final class Session {
     }
 
     /// The Live server needs the backend's session token. Someone signed in without one (under
-    /// Sample data, or with a build from before #12) is asked to sign in again, once a server
+    /// Sample data, or with an older build) is asked to sign in again, once a server
     /// address is set: signing in for Live sends Apple's token to that address.
     func signOutIfLiveServerHasNoToken() {
         let address = defaults.string(forKey: "serverURL") ?? ""

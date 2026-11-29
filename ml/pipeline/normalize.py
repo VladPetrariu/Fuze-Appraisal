@@ -64,3 +64,27 @@ def model_key(text: str) -> str:
         if model == name or model.startswith(name + " "):
             return _squash(name)
     return _squash(model.split()[0])
+
+
+# Dodge's pickups became their own make, Ram, in 2010, and the clean table files every one of
+# them under "ram" ("ram" "1500", never "dodge" "ram").
+RAM_PICKUP = re.compile(r"^ram (\d{4})\b")
+
+
+def normalize_names(make: str, model: str) -> tuple[str, str]:
+    """make and model keys together, for the rules that need both names.
+
+    An ad's "Dodge" "Ram 1500" is the table's "ram" "1500", and a model that repeats the make
+    ("Mazda" "Mazda CX-5", "MINI" "Mini Cooper") is keyed without it. Otherwise this is
+    (normalize_make(make), model_key(model)). The clean table's models are already keys with no
+    spaces, so neither rule changes it.
+    """
+    make_name = normalize_make(make)
+    model_name = _clean(model)
+    if make_name and model_name.startswith(make_name + " "):
+        model_name = model_name[len(make_name) + 1:]
+    if make_name == "dodge":
+        pickup = RAM_PICKUP.match(model_name)
+        if pickup:
+            return "ram", pickup.group(1)
+    return make_name, model_key(model_name)

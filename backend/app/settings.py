@@ -18,7 +18,9 @@ class Settings(BaseSettings):
         extra="ignore",  # other tools' keys in the shared .env are not ours to reject
     )
 
-    # Claude API key. Needed from #6 on; /health and the sample routes work without it.
+    # Claude API key, for reading screenshots, grading photos and the precheck's advice. Without
+    # it, /health and the precheck still work (fixed advice lines); listing reads and photo
+    # grading answer 503.
     ANTHROPIC_API_KEY: str = ""
     # 1 skips the session-token check on /v1 routes: everyone is "dev". Local testing only, never
     # on the public host once the app signs in (#12).

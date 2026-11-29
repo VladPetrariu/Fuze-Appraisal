@@ -1,6 +1,7 @@
 import Foundation
 
-/// Canned answers for the prototype, until the backend is wired in.
+/// Canned answers for Sample data mode (`MockAppraisalService`), the sample checks on Home and the
+/// unit tests. Live server mode never uses them.
 ///
 /// The prices are samples. The complaint and recall counts are real NHTSA figures, checked on
 /// November 27, 2026: 2014 Focus (2,661 complaints, 1,597 powertrain, 12 recalls), 2016 Civic
@@ -115,7 +116,9 @@ enum MockData {
         }
     }
 
-    /// The report the backend would send back. The VIN check is real: it uses the VIN from step 5.
+    /// A sample report shaped like the backend's. The VIN check digit is real: it uses the VIN from
+    /// step 5. The sample trade-in range is a fixed share of the sample range (78% of P25 to 77% of
+    /// P75); Live server reports get theirs from the backend.
     static func report(for check: CarCheck) -> Report {
         let precheck = check.precheck ?? focusPrecheck
         let asking = check.listing.askingPrice ?? precheck.range.p50
@@ -129,7 +132,7 @@ enum MockData {
             CheckItem(state: .passed, title: "Odometer matches the ad", detail: "Photo reads \(Format.km(kilometres + 140))"),
         ]
         if precheck.recalls > 0 {
-            checks.append(CheckItem(state: .warning, title: "\(precheck.recalls) recalls on this model", detail: "Ask for proof the work was done"))
+            checks.append(CheckItem(state: .warning, title: "\(Format.count(precheck.recalls, "recall")) on this model", detail: "Ask for proof the work was done"))
         }
 
         return Report(
@@ -168,8 +171,8 @@ enum MockData {
         return report
     }
 
-    /// The inspection guide the backend will write: anything the photos showed first, then this
-    /// model's most complained-about area, recalls and standard checks. At most five steps.
+    /// A sample inspection guide in the backend's order: anything the photos showed first, then
+    /// this model's most complained-about area, recalls and standard checks. At most five steps.
     /// The tire finding stands in for real photo grading.
     static func inspectionGuide(for check: CarCheck, odometerFlag: RedFlag? = nil) -> [InspectionStep] {
         let precheck = check.precheck ?? focusPrecheck
@@ -214,7 +217,7 @@ enum MockData {
                 source: .recall,
                 title: "Ask for proof of the recall work",
                 detail: "Ask for the dealer receipts, or look the VIN up on the maker's recall page.",
-                reason: "\(precheck.recalls) recalls cover this model in NHTSA's records."
+                reason: "\(Format.count(precheck.recalls, "recall")) \(precheck.recalls == 1 ? "covers" : "cover") this model in NHTSA's records."
             ))
         }
         steps.append(InspectionStep(
@@ -255,7 +258,7 @@ enum MockData {
         }
     }
 
-    /// Three checks on Home so the prototype opens with something to show.
+    /// Three sample checks, shown on Home on first launch and from Account → Show the sample checks.
     static var sampleChecks: [CarCheck] {
         let now = Date()
         let focus = CarCheck(

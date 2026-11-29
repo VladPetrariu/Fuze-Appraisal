@@ -2,9 +2,9 @@
 calls fewer than 20 thin) and up to five past ads it shows as evidence.
 
 Comparable means a private seller's ad for the same make and base model, kilometres within
-25,000 and, with MATCH_ON = "age" (agreed with the lead), an age when posted within 2 years of
-the listing's age now: the same rows the model prices it from. For ads posted in 2026 that's the
-same as a model year within 2 (MATCH_ON = "model_year", the plan's original rule). The two only
+25,000 and, with MATCH_ON = "age", an age when posted within 2 years of the listing's age now:
+the same rows the model prices it from. For ads posted in 2026 that's the same as a model year
+within 2 (MATCH_ON = "model_year", the original rule). The two only
 differ for older ads, which model-year matching would show at the prices of younger cars.
 
 The table is backend/models/comps.parquet: every private seller's clean listing (no dealers, no
