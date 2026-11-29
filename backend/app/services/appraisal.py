@@ -45,7 +45,7 @@ from ..schemas import (
     RedFlag,
     Report,
 )
-from . import condition, pricing, similar, vin
+from . import condition, pricing, similar, tradein, vin
 from . import precheck as precheck_service
 from .condition import Grading, Photo
 
@@ -173,6 +173,31 @@ def similar_for(listing: ListingDetails, p50: int) -> list[str]:
         return []
 
 
+def placeholder_trade_in(price_range: PriceRange) -> tuple[int, int]:
+    """MockData's trade-in factors on the private-sale range: what the report used before #27."""
+    return pricing.round_to(price_range.p25 * 0.78, 100), pricing.round_to(price_range.p75 * 0.77, 100)
+
+
+def trade_in_for(listing: ListingDetails, price_range: PriceRange, condition_word: str) -> tuple[int, int]:
+    """The report's trade-in range (#27). Never fails the report: the placeholder on any error.
+
+    trade_in_estimate() itself falls back to the same factors when the model has too few
+    similar sales or its range isn't below the private one. Body type and transmission aren't
+    known yet, so they're left unknown. It uses the ad's kilometres, like the private range shown.
+    """
+    if listing.year is None or listing.kilometres is None or not (price_range.p25 and price_range.p75):
+        return placeholder_trade_in(price_range)
+    try:
+        estimate = tradein.trade_in_estimate(
+            listing.year, listing.make, listing.model, listing.kilometres, condition_word,
+            price_range.p25, price_range.p75,
+        )
+    except Exception:
+        logger.exception("Trade-in estimate failed; the report uses the placeholder")
+        return placeholder_trade_in(price_range)
+    return estimate.low, estimate.high
+
+
 async def appraise(check: CarCheck, photos: Mapping[int, Photo]) -> Report:
     """The report for a check and its walk-around photos (keyed by WalkAroundShot.all index)."""
     listing = check.listing
@@ -200,14 +225,16 @@ async def appraise(check: CarCheck, photos: Mapping[int, Photo]) -> Report:
     # is the repriced P50.
     same_money = repriced.p50 if repriced is not None else price_range.p50
     similar_cars = await asyncio.to_thread(similar_for, listing, same_money)
+    condition_word = grading.condition if grading else condition.NOT_GRADED
+    trade_low, trade_high = await asyncio.to_thread(trade_in_for, listing, price_range, condition_word)
     return Report(
         offer=None if red_flag else min(price_range.p25, listing.askingPrice),
         privateLow=price_range.p25,
         privateHigh=price_range.p75,
-        # Placeholder until #27: MockData's trade-in factors on the private-sale range.
-        tradeInLow=pricing.round_to(price_range.p25 * 0.78, 100),
-        tradeInHigh=pricing.round_to(price_range.p75 * 0.77, 100),
-        condition=grading.condition if grading else condition.NOT_GRADED,
+        # What a dealer would pay (#27), or MockData's factors when the model can't price it.
+        tradeInLow=trade_low,
+        tradeInHigh=trade_high,
+        condition=condition_word,
         checks=checks(listing, precheck, vin_result, grading, photos, photo_km),
         # Other models that sell for about the same (#28); [] when none qualify.
         similarCars=similar_cars,
