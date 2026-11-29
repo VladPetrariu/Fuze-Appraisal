@@ -1,0 +1,67 @@
+{
+  "comparableCount" : 1240,
+  "complaints" : {
+    "topArea" : "powertrain",
+    "topAreaCount" : 1597,
+    "total" : 2661
+  },
+  "pastAds" : [
+    {
+      "id" : "BE66BB9D-577E-4DFB-8149-C7F4D890AD60",
+      "kilometres" : 121000,
+      "price" : 8050,
+      "title" : "2014 Focus SE"
+    },
+    {
+      "id" : "73144B9F-4EBB-4844-9FE5-71AE18D726A0",
+      "kilometres" : 140000,
+      "price" : 7400,
+      "title" : "2015 Focus SE"
+    },
+    {
+      "id" : "B5510FDB-9980-4681-BCCE-EB256E723288",
+      "kilometres" : 115000,
+      "price" : 8300,
+      "title" : "2013 Focus Titanium"
+    }
+  ],
+  "questions" : [
+    "Has the transmission or clutch been repaired?",
+    "Any accidents?",
+    "Do you have service records?"
+  ],
+  "range" : {
+    "p10" : 6800,
+    "p25" : 7600,
+    "p50" : 8100,
+    "p75" : 8700,
+    "p90" : 9400
+  },
+  "recalls" : 12,
+  "standardChecks" : [
+    {
+      "detail" : "Even wear across each tire, and plenty of tread.",
+      "symbol" : "circle.circle",
+      "title" : "Tires"
+    },
+    {
+      "detail" : "Wheel arches, rocker panels and under the doors.",
+      "symbol" : "magnifyingglass",
+      "title" : "Rust"
+    },
+    {
+      "detail" : "Clean oil on the dipstick, no drips underneath.",
+      "symbol" : "drop",
+      "title" : "Fluids"
+    },
+    {
+      "detail" : "All lights go out once the engine is running.",
+      "symbol" : "gauge.with.needle",
+      "title" : "Warning lights"
+    }
+  ],
+  "testDrive" : [
+    "Pull away gently from a stop. Does it shudder or hesitate?",
+    "Drive in stop-and-go traffic for a few minutes."
+  ]
+}

@@ -6,9 +6,20 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		5B3F00000000000000000021 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5B3F0000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5B3F00000000000000000006;
+			remoteInfo = FuzeAppraisals;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		5B3F00000000000000000001 /* FuzeAppraisals.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FuzeAppraisals.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5B3F00000000000000000010 /* FuzeAppraisals.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FuzeAppraisals.entitlements; sourceTree = "<group>"; };
+		5B3F00000000000000000022 /* FuzeAppraisalsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FuzeAppraisalsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -17,10 +28,22 @@
 			path = FuzeAppraisals;
 			sourceTree = "<group>";
 		};
+		5B3F00000000000000000023 /* FuzeAppraisalsTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = FuzeAppraisalsTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		5B3F00000000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5B3F00000000000000000024 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -35,6 +58,7 @@
 			children = (
 				5B3F00000000000000000010 /* FuzeAppraisals.entitlements */,
 				5B3F00000000000000000002 /* FuzeAppraisals */,
+				5B3F00000000000000000023 /* FuzeAppraisalsTests */,
 				5B3F00000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -43,6 +67,7 @@
 			isa = PBXGroup;
 			children = (
 				5B3F00000000000000000001 /* FuzeAppraisals.app */,
+				5B3F00000000000000000022 /* FuzeAppraisalsTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -72,6 +97,27 @@
 			productReference = 5B3F00000000000000000001 /* FuzeAppraisals.app */;
 			productType = "com.apple.product-type.application";
 		};
+		5B3F00000000000000000025 /* FuzeAppraisalsTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5B3F00000000000000000029 /* Build configuration list for PBXNativeTarget "FuzeAppraisalsTests" */;
+			buildPhases = (
+				5B3F00000000000000000026 /* Sources */,
+				5B3F00000000000000000024 /* Frameworks */,
+				5B3F00000000000000000027 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5B3F00000000000000000028 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5B3F00000000000000000023 /* FuzeAppraisalsTests */,
+			);
+			name = FuzeAppraisalsTests;
+			productName = FuzeAppraisalsTests;
+			productReference = 5B3F00000000000000000022 /* FuzeAppraisalsTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -84,6 +130,10 @@
 				TargetAttributes = {
 					5B3F00000000000000000006 = {
 						CreatedOnToolsVersion = 26.3;
+					};
+					5B3F00000000000000000025 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = 5B3F00000000000000000006;
 					};
 				};
 			};
@@ -102,12 +152,20 @@
 			projectRoot = "";
 			targets = (
 				5B3F00000000000000000006 /* FuzeAppraisals */,
+				5B3F00000000000000000025 /* FuzeAppraisalsTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		5B3F00000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5B3F00000000000000000027 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -124,7 +182,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5B3F00000000000000000026 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5B3F00000000000000000028 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5B3F00000000000000000006 /* FuzeAppraisals */;
+			targetProxy = 5B3F00000000000000000021 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		5B3F0000000000000000000C /* Debug */ = {
@@ -258,6 +331,38 @@
 			};
 			name = Release;
 		};
+		5B3F0000000000000000002A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 6WKUD776Z5;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.bchacks.fuzeappraisals.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FuzeAppraisals.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FuzeAppraisals";
+			};
+			name = Debug;
+		};
+		5B3F0000000000000000002B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 6WKUD776Z5;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = ca.bchacks.fuzeappraisals.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FuzeAppraisals.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FuzeAppraisals";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -275,6 +380,15 @@
 			buildConfigurations = (
 				5B3F0000000000000000000C /* Debug */,
 				5B3F0000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5B3F00000000000000000029 /* Build configuration list for PBXNativeTarget "FuzeAppraisalsTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5B3F0000000000000000002A /* Debug */,
+				5B3F0000000000000000002B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

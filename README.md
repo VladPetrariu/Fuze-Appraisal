@@ -14,6 +14,28 @@ price, what to check, VIN, walk-around) and ends in a report with a PDF.
 figures. The VIN check digit and the VIN-to-ad match are real checks. The backend and price
 model are not built yet.
 
+## How accurate is it?
+
+The price model was scored on 6,797 private-sale ads from the newest 10% of listings, which it
+never saw in training (run 28 Nov 2026 on `main`, #13). The model is trained on private sellers, so
+these are its numbers:
+
+| Metric (private-sale test ads) | Result | Target |
+|---|---:|---:|
+| Median error of the middle estimate (P50) | 22.72% | |
+| Asking price inside the P10 to P90 range | 76.3% | about 80% |
+| Asking price inside the P25 to P75 range | 48.0% | about 50% |
+| Median width of the P10 to P90 range | $8,921 | |
+
+**Against Claude alone:** on the same 47 private-sale test ads, the model's median error was
+15.19% and Claude's (`claude-opus-5-5`, one fixed prompt, no data) was 23.53%. Across all 165
+sampled ads, dealers included, it was 17.63% against 19.8%. Claude was asked about 200 ads; 35
+replies couldn't be read as a price and are left out for both.
+
+Limits: the listings are US Craigslist asking prices, converted to 2026 Canadian dollars, not
+final sale prices. The Claude comparison is a small sample. Full results, including error by car
+age: [`ml/eval/results.md`](ml/eval/results.md).
+
 ## Getting started
 
 ```bash

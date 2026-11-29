@@ -718,6 +718,7 @@ def httpx_mock(body):
 
 
 @pytest.mark.parametrize("decoded, shown", [("FORD", "Ford"), ("MERCEDES-BENZ", "Mercedes-Benz"), ("BMW", "BMW"),
-                                            ("GMC", "GMC"), ("LAND ROVER", "Land Rover"), ("Tesla", "Tesla")])
+                                            ("GMC", "GMC"), ("MINI", "MINI"), ("LAND ROVER", "Land Rover"),
+                                            ("Tesla", "Tesla")])
 def test_decoded_makes_are_written_as_people_write_them(decoded, shown):
     assert vin.display_make(decoded) == shown
