@@ -67,6 +67,16 @@ class VinResult:
 # Makes people write in capitals, which title case would get wrong ("Bmw").
 CAPITAL_MAKES = {"BMW", "GMC", "MINI", "MG", "AMC", "SRT"}
 
+# One maker under two names: Ram trucks were Dodge until 2010, and vPIC says DODGE for older
+# ones and RAM for newer ones, while ads say either. "dodge" and "ram" match each other.
+SAME_MAKER = {"ram": "dodge"}
+
+
+def maker(make: str) -> str:
+    """The make key to compare a VIN's decode with the ad: normalize_make, plus SAME_MAKER."""
+    name = normalize_make(make)
+    return SAME_MAKER.get(name, name)
+
 
 def display_make(make: str) -> str:
     """vPIC's "FORD" or "MERCEDES-BENZ" as people write it: "Ford", "Mercedes-Benz", "BMW", "MINI"."""
@@ -89,6 +99,6 @@ async def check_vin(vin: str, listing: ListingDetails) -> VinResult:
         return VinResult("unverified")
     result_make = display_make(decode.make)
     same_year = decode.model_year == listing.year
-    same_make = normalize_make(decode.make) == normalize_make(listing.make)
+    same_make = maker(decode.make) == maker(listing.make)
     outcome: Outcome = "matches" if same_year and same_make else "mismatch"
     return VinResult(outcome, decode.model_year, result_make)
