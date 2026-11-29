@@ -15,7 +15,9 @@ from . import advice, comps, pricing, safety
 logger = logging.getLogger("fuze.precheck")
 
 # The app gives up on a request after 30 s. Claude gets what's left of this after the NHTSA
-# lookup, and the precheck uses the fixed advice lines when too little is left.
+# lookup, and the precheck uses the fixed advice lines when too little is left. The NHTSA lookup
+# itself isn't capped by it: a slow first lookup of a car can still pass 30 s, which is why the
+# demo cars are prewarmed (app/scripts/prewarm.py).
 PRECHECK_SECONDS = 25.0
 
 

@@ -2,9 +2,9 @@
 
 The 2014 Ford Focus example: `focus_listing` (MockData.focusListing), `focus_precheck`
 (MockData.focusPrecheck) and `focus_report`, which is what MockData.report(for:) returns for
-that car with a valid VIN and all eight walk-around photos. The routes in main.py answer with
-these until #6, #7 and #9 replace them. The prices are samples; the complaint and recall counts
-are the real NHTSA figures MockData.swift quotes.
+that car with a valid VIN and all eight walk-around photos. Only the tests and
+tests/fixtures/*.json use them; the routes answer from the real services. The prices are
+samples; the complaint and recall counts are the real NHTSA figures MockData.swift quotes.
 
 The IDs are fixed so the answers and tests/fixtures/*.json stay the same between runs.
 Regenerate the fixtures after changing anything here: `python -m app.sample_data`.

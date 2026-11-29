@@ -80,21 +80,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
-          # Test-only requirements, once #29 adds them.
-          if [ -f backend/requirements-test.txt ]; then
-            pip install -r backend/requirements-test.txt
-          fi
 
       - name: Run pytest
         env:
           # No secrets: the tests fake every Claude and NHTSA call.
           AUTH_DISABLED: "1"
-        run: |
-          if [ ! -d backend/tests ]; then
-            echo "::notice::backend/tests doesn't exist yet, so pytest is skipped."
-            exit 0
-          fi
-          pytest backend/tests -q
+        run: pytest backend/tests -q
 
   ios:
     name: iOS build
@@ -114,7 +105,5 @@ jobs:
         run: |
           xcodebuild -project ios/FuzeAppraisals.xcodeproj -scheme FuzeAppraisals -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
-      # Once #21 adds a test target, add a step like this (pick a simulator the image has;
-      # `xcrun simctl list devices available` lists them):
-      #   xcodebuild test -project ios/FuzeAppraisals.xcodeproj -scheme FuzeAppraisals \
-      #     -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
+      # The Swift tests in ios/FuzeAppraisalsTests run locally with `xcodebuild test` (see the
+      # README). CI only builds, so it never depends on which simulators the runner image has.

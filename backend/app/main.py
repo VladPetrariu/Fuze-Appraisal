@@ -35,6 +35,9 @@ if not logger.handlers:
     _handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s: %(message)s"))
     logger.addHandler(_handler)
     logger.setLevel(logging.INFO)
+# httpx logs every request URL at INFO, and a vPIC decode's URL holds the buyer's full VIN. Keep
+# it quiet even if a host turns on INFO logging for everything.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 app = FastAPI(title="Fuze Appraisals API", version="0.1.0")
 app.add_middleware(UploadSizeLimit)

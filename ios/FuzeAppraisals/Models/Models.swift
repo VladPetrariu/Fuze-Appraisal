@@ -163,7 +163,7 @@ struct Report: Codable, Equatable {
     var isGraded: Bool { condition != "Not graded" }
 
     /// Where the report's numbers come from, under the report and on the PDF.
-    static let sourcesNote = "Prices from similar past private-sale ads. Complaints and recalls from NHTSA and Transport Canada. An estimate, not a mechanical inspection."
+    static let sourcesNote = "Prices from similar past private-sale ads. Owner complaints and recalls from NHTSA. An estimate, not a mechanical inspection."
 }
 
 /// One car someone is looking at, from the listing to the report.

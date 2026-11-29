@@ -8,9 +8,10 @@ WalkAroundShot.all order. It answers with:
 - findings: up to three things the photos show that are worth a closer look in person
 - modelTest: a test-drive check for the area this model's owners complain about most
 
-Claude never estimates a price or a value. Every number in the report comes from the price
-model, NHTSA or the ad, inserted by code. A finding or model test with a digit in it is dropped,
-and the report uses the fixed wording instead.
+Claude never estimates a price or a value. Apart from the odometer reading it takes off the
+dashboard photo, every number in the report comes from code: the price model, the ads table,
+NHTSA or the ad. A finding or model test with a digit in it is dropped, and the report uses the
+fixed wording instead.
 
 Privacy: the photos stay in memory for the length of the job. They are never written to disk
 or logged, and neither is Claude's answer. The log lines say how long the call took and how

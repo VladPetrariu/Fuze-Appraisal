@@ -9,7 +9,8 @@ model (#5) or NHTSA (#4).
 The precheck never fails because of Claude. On a timeout, an API error, a refusal, a missing
 key, or fewer than two usable test-drive lines, the fixed lines from MockData.swift for the top
 complaint area are used instead. Claude's answers are kept in memory per make, base model and
-year; fallback answers are not, so the next precheck asks Claude again.
+year, including an answer that fell back to the fixed lines for having fewer than two usable
+test-drive lines. When the call itself fails, nothing is kept, so the next precheck asks again.
 """
 
 import asyncio

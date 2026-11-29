@@ -1,7 +1,8 @@
 """The private-sale price range for a listing, from the five quantile boosters (#5).
 
-Every price the app shows comes from here, never from Claude. The boosters and price_meta.json
-in backend/models/ load once, on first use; call load() at startup to load them early.
+Every price range in the app comes from here, never from Claude (past ads and similar cars show
+prices straight from the ads table). The boosters and price_meta.json in backend/models/ load
+once, on first use; call load() to load them early.
 
 Quick check, from backend/:
 
