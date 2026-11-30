@@ -2,6 +2,9 @@
 
 **Other owners' hindsight, before you buy.**
 
+> **Winner of the Vaultdrive Track at BC Hacks '26**, awarded to the top project of the weekend
+> by the final-round judging panel (UBC Okanagan, November 29, 2026).
+
 An iPhone app for someone buying a used car from a private seller. It answers three questions:
 is the asking price fair, what goes wrong with this model, and what should I offer?
 
@@ -112,8 +115,8 @@ flowchart LR
 ## Run it
 
 ```bash
-git clone https://github.com/VladPetrariu/Hackathon-Nov.27-2026.git
-cd Hackathon-Nov.27-2026
+git clone https://github.com/VladPetrariu/Fuze-Appraisal.git
+cd Fuze-Appraisal
 cp .env.example .env   # then fill in the values you need
 ```
 
